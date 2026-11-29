@@ -1,0 +1,59 @@
+<?php
+
+use Illuminate\Support\Facades\Route;
+use App\Http\Controllers\TelegramBotController;
+use App\Http\Controllers\TelegramMiniAppController;
+use App\Http\Controllers\DepositRequestController;
+use App\Http\Controllers\AdCampaignController;
+
+// Telegram Bot Webhook
+Route::post('/telegram/webhook', [
+    TelegramBotController::class,
+    'webhook'
+]);
+
+// Telegram Mini App Authentication
+Route::post('/telegram/mini-app/auth', [
+    TelegramMiniAppController::class,
+    'authenticate'
+]);
+
+// Telegram Mini App Wallet Transactions
+Route::post('/telegram/mini-app/transactions', [
+    TelegramMiniAppController::class,
+    'transactions'
+]);
+
+// Telegram Mini App Campaign List
+Route::post('/telegram/mini-app/campaigns/list', [
+    TelegramMiniAppController::class,
+    'campaigns'
+]);
+
+// Telegram Mini App Deposit
+Route::post('/telegram/mini-app/deposit', [
+    DepositRequestController::class,
+    'store'
+]);
+
+// Save Ad Campaign Draft
+Route::post('/telegram/mini-app/campaigns', [
+    AdCampaignController::class,
+    'store'
+]);
+Route::post('/telegram/mini-app/campaigns/publish', [
+    AdCampaignController::class,
+    'publish'
+]);
+
+// Get Ad Campaign Draft
+Route::post('/telegram/mini-app/campaigns/show', [
+    AdCampaignController::class,
+    'show'
+]);
+
+// Update Ad Campaign Draft
+Route::post('/telegram/mini-app/campaigns/update', [
+    AdCampaignController::class,
+    'update'
+]);

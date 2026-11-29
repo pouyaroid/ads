@@ -1,0 +1,248 @@
+<?php
+
+namespace App\Http\Controllers;
+
+use App\Models\Wallet;
+use App\Models\AdCampaign;
+use App\Services\TelegramMiniAppService;
+use Illuminate\Http\JsonResponse;
+use Illuminate\Http\Request;
+use RuntimeException;
+
+class TelegramMiniAppController extends Controller
+{
+    public function authenticate(
+    Request $request,
+    TelegramMiniAppService $telegramMiniAppService
+): JsonResponse {
+    $request->validate([
+        'init_data' => ['required', 'string'],
+    ]);
+
+    try {
+        $user = $telegramMiniAppService->authenticate(
+            $request->input('init_data')
+        );
+
+        $wallet = Wallet::firstOrCreate(
+            ['telegram_user_id' => $user->id],
+            [
+                'balance' => 0,
+                'reserved_balance' => 0,
+            ]
+        );
+
+        $campaignStats = [
+    'total' => AdCampaign::where(
+        'telegram_user_id',
+        $user->id
+    )->count(),
+
+    'active' => AdCampaign::where(
+        'telegram_user_id',
+        $user->id
+    )->where('status', 'active')->count(),
+
+    'latest' => AdCampaign::where(
+        'telegram_user_id',
+        $user->id
+    )
+        ->latest('id')
+        ->first(),
+];
+        return response()->json([
+            'success' => true,
+            'message' => 'Authentication successful.',
+
+            'user' => [
+                'id' => $user->id,
+                'telegram_id' => $user->telegram_id,
+                'username' => $user->username,
+                'first_name' => $user->first_name,
+                'last_name' => $user->last_name,
+                'phone' => $user->phone,
+            ],
+
+            'wallet' => [
+                'balance' => $wallet->balance,
+                'reserved_balance' => $wallet->reserved_balance,
+                'available_balance' => max(
+                    0,
+                    $wallet->balance - $wallet->reserved_balance
+                ),
+            ],
+
+            'campaigns' => $campaignStats,
+        ]);
+
+    } catch (RuntimeException $e) {
+        return response()->json([
+            'success' => false,
+            'message' => $e->getMessage(),
+        ], 401);
+    }
+}
+    /**
+ * دریافت فهرست کمپین‌های تبلیغاتی کاربر
+ */
+public function campaigns(
+    Request $request,
+    TelegramMiniAppService $telegramMiniAppService
+): JsonResponse {
+    $request->validate([
+        'init_data' => ['required', 'string'],
+        'status' => [
+            'nullable',
+            'in:all,draft,pending,approved,active,completed,rejected',
+        ],
+        'page' => ['nullable', 'integer', 'min:1'],
+    ]);
+
+    try {
+        $user = $telegramMiniAppService->authenticate(
+            $request->input('init_data')
+        );
+
+        $query = AdCampaign::where(
+            'telegram_user_id',
+            $user->id
+        );
+
+        // فیلتر بر اساس وضعیت کمپین
+        $status = $request->input('status', 'all');
+
+        if ($status !== 'all') {
+            $query->where('status', $status);
+        }
+
+        // دریافت کمپین‌ها با صفحه‌بندی
+       $campaigns = $query
+    ->withCount('targets')
+    ->with('report')
+    ->latest('id')
+    ->paginate(10);
+
+        return response()->json([
+            'success' => true,
+
+            'campaigns' => $campaigns->getCollection()
+    ->map(function ($campaign) {
+        $showReport = in_array(
+            $campaign->status,
+            ['pending', 'approved', 'active', 'completed'],
+            true
+        );
+
+        return [
+            'id' => $campaign->id,
+            'title' => $campaign->title,
+            'ad_text' => $campaign->ad_text,
+            'destination_url' => $campaign->destination_url,
+            'budget' => $campaign->budget,
+            'status' => $campaign->status,
+            'image_path' => $campaign->image_path,
+'image_url' => $campaign->image_path
+    ? \Illuminate\Support\Facades\Storage::disk('public')->url($campaign->image_path)
+    : null,
+            'targets_count' => $campaign->targets_count,
+            'created_at' => $campaign->created_at?->toIso8601String(),
+
+            'report' => $showReport && $campaign->report
+                ? [
+                    'views' => $campaign->report->views,
+                    'clicks' => $campaign->report->clicks,
+                    'actions' => $campaign->report->actions,
+                    'cvr' => $campaign->report->cvr,
+                ]
+                : null,
+        ];
+    })
+    ->values(),
+
+            'pagination' => [
+                'current_page' => $campaigns->currentPage(),
+                'last_page' => $campaigns->lastPage(),
+                'has_more' => $campaigns->hasMorePages(),
+                'total' => $campaigns->total(),
+            ],
+        ]);
+
+    } catch (RuntimeException $e) {
+        return response()->json([
+            'success' => false,
+            'message' => $e->getMessage(),
+        ], 401);
+    }
+}
+
+    /**
+     * دریافت تاریخچه تراکنش‌های کیف پول
+     */
+    public function transactions(
+        Request $request,
+        TelegramMiniAppService $telegramMiniAppService
+    ): JsonResponse {
+        $request->validate([
+            'init_data' => ['required', 'string'],
+            'page' => ['nullable', 'integer', 'min:1'],
+        ]);
+
+        try {
+            // احراز هویت مجدد کاربر تلگرام
+            $user = $telegramMiniAppService->authenticate(
+                $request->input('init_data')
+            );
+
+            // فقط کیف پول متعلق به همین کاربر
+            $wallet = Wallet::where('telegram_user_id', $user->id)
+                ->first();
+
+            if (!$wallet) {
+                return response()->json([
+                    'success' => true,
+                    'transactions' => [],
+                    'pagination' => [
+                        'current_page' => 1,
+                        'last_page' => 1,
+                        'has_more' => false,
+                    ],
+                ]);
+            }
+
+            // دریافت ۱۵ تراکنش در هر صفحه
+            $transactions = $wallet->transactions()
+                ->latest('id')
+                ->paginate(15);
+
+            return response()->json([
+                'success' => true,
+
+                'transactions' => $transactions->getCollection()
+                    ->map(function ($transaction) {
+                        return [
+                            'id' => $transaction->id,
+                            'type' => $transaction->type,
+                            'amount' => $transaction->amount,
+                            'balance_before' => $transaction->balance_before,
+                            'balance_after' => $transaction->balance_after,
+                            'description' => $transaction->description,
+                            'created_at' => $transaction->created_at?->toIso8601String(),
+                        ];
+                    })
+                    ->values(),
+
+                'pagination' => [
+                    'current_page' => $transactions->currentPage(),
+                    'last_page' => $transactions->lastPage(),
+                    'has_more' => $transactions->hasMorePages(),
+                ],
+            ]);
+
+        } catch (RuntimeException $e) {
+            return response()->json([
+                'success' => false,
+                'message' => $e->getMessage(),
+            ], 401);
+        }
+    }
+}

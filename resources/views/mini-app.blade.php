@@ -1,0 +1,3980 @@
+
+<!DOCTYPE html>
+<html lang="fa" dir="rtl">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+    <title>پنل تبلیغات</title>
+
+    <style>
+        @import url('https://fonts.googleapis.com/css2?family=Vazirmatn:wght@100..900&display=swap');
+
+        :root {
+            color-scheme: dark;
+            --bg: #101318;
+            --surface: #191e27;
+            --surface2: #222a36;
+            --border: #2a3442;
+            --text: #f2f4f8;
+            --muted: #8995a7;
+            --primary: #3998ed;
+            --green: #25c58b;
+            --red: #ff6575;
+        }
+
+        * { box-sizing: border-box; }
+
+        body {
+            margin: 0;
+            padding: 0 0 100px;
+            background: var(--bg);
+            color: var(--text);
+            font-family: 'Vazirmatn', Tahoma, sans-serif;
+            font-size: 14px;
+        }
+
+        button, input { font-family: inherit; }
+
+        button {
+            cursor: pointer;
+            border: none;
+        }
+
+        .container {
+            width: 100%;
+            max-width: 600px;
+            margin: auto;
+            padding: 20px 17px;
+        }
+
+        .header {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            margin-bottom: 25px;
+        }
+
+        .brand {
+            display: flex;
+            align-items: center;
+            gap: 11px;
+        }
+
+        .brand-icon {
+    width: 45px;
+    height: 45px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    border-radius: 14px;
+    background: linear-gradient(135deg,#2389ee,#6559dc);
+}
+
+.brand-icon svg {
+    width: 24px;
+    height: 24px;
+    fill: none;
+    stroke: #ffffff;
+    stroke-width: 1.8;
+    stroke-linecap: round;
+    stroke-linejoin: round;
+}
+
+        .brand h1 {
+            font-size: 17px;
+            margin: 0;
+        }
+
+        .brand p {
+            color: var(--muted);
+            font-size: 11px;
+            margin: 3px 0 0;
+        }
+
+        .avatar {
+    width: 41px;
+    height: 41px;
+    border-radius: 50%;
+    background: var(--surface2);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+}
+
+.avatar svg {
+    width: 23px;
+    height: 23px;
+    fill: none;
+    stroke: var(--muted);
+    stroke-width: 1.8;
+    stroke-linecap: round;
+    stroke-linejoin: round;
+}
+
+        .welcome { margin-bottom: 20px; }
+
+        .welcome h2 {
+            font-size: 20px;
+            margin: 0 0 5px;
+        }
+
+        .welcome p {
+            color: var(--muted);
+            font-size: 12px;
+            margin: 0;
+        }
+
+        .wallet {
+            padding: 22px;
+            border-radius: 20px;
+            background: linear-gradient(135deg,#1768b8,#293c91);
+            margin-bottom: 20px;
+        }
+
+        .wallet-label {
+            color: rgba(255,255,255,.8);
+            font-size: 12px;
+        }
+
+        .wallet-amount {
+            font-size: 29px;
+            font-weight: 800;
+            margin: 8px 0 2px;
+        }
+
+        .wallet-unit {
+            font-size: 11px;
+            color: rgba(255,255,255,.75);
+        }
+
+        .wallet-bottom {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: 10px;
+            margin-top: 23px;
+        }
+
+        .reserved {
+            font-size: 11px;
+            color: rgba(255,255,255,.85);
+        }
+
+        .deposit-btn {
+            border-radius: 11px;
+            padding: 10px 15px;
+            color: #14569a;
+            background: white;
+            font-weight: 800;
+            font-size: 12px;
+        }
+
+        .section-title {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin: 25px 0 13px;
+        }
+
+        .section-title h3 {
+            font-size: 15px;
+            margin: 0;
+        }
+
+        .section-title span {
+            color: var(--muted);
+            font-size: 11px;
+        }
+
+        .stats {
+            display: grid;
+            grid-template-columns: repeat(2,1fr);
+            gap: 11px;
+        }
+
+        .stat-card {
+            background: var(--surface);
+            border: 1px solid var(--border);
+            border-radius: 15px;
+            padding: 16px;
+        }
+
+        .stat-icon {
+            width: 35px;
+            height: 35px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            border-radius: 11px;
+            background: var(--surface2);
+            margin-bottom: 12px;
+        }
+
+        .stat-value {
+            font-size: 22px;
+            font-weight: 800;
+        }
+
+        .stat-label {
+            color: var(--muted);
+            font-size: 11px;
+            margin-top: 3px;
+        }
+
+        .empty {
+            background: var(--surface);
+            border: 1px dashed var(--border);
+            border-radius: 15px;
+            padding: 28px 15px;
+            text-align: center;
+            color: var(--muted);
+        }
+
+        .empty strong {
+            display: block;
+            color: var(--text);
+            margin-bottom: 5px;
+        }
+
+        .create-btn, .primary-btn {
+            width: 100%;
+            border-radius: 14px;
+            background: var(--primary);
+            color: white;
+            padding: 14px;
+            font-size: 14px;
+            font-weight: 800;
+            margin-top: 15px;
+        }
+
+        .bottom-nav {
+            position: fixed;
+            bottom: 0;
+            right: 0;
+            left: 0;
+            z-index: 10;
+            background: rgba(25,30,39,.97);
+            border-top: 1px solid var(--border);
+            display: flex;
+            justify-content: space-around;
+            padding: 12px 5px 20px;
+        }
+
+        .nav-item {
+            color: var(--muted);
+            text-decoration: none;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            gap: 4px;
+            font-size: 10px;
+        }
+
+        .nav-item.active { color: var(--primary); }
+        .nav-icon {
+    width: 24px;
+    height: 24px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+}
+
+.nav-icon svg {
+    width: 22px;
+    height: 22px;
+    fill: none;
+    stroke: currentColor;
+    stroke-width: 1.8;
+    stroke-linecap: round;
+    stroke-linejoin: round;
+}
+        .hidden { display: none !important; }
+
+        #status {
+            color: var(--muted);
+            text-align: center;
+            padding: 35px 10px;
+        }
+
+        #status.error { color: var(--red); }
+
+        .panel {
+            background: var(--surface);
+            border: 1px solid var(--border);
+            border-radius: 18px;
+            padding: 20px;
+            margin-top: 18px;
+        }
+
+        .back-btn {
+            color: var(--muted);
+            background: transparent;
+            font-size: 13px;
+            padding: 0;
+            margin-bottom: 20px;
+        }
+
+        .panel h2 {
+            font-size: 18px;
+            margin: 0 0 7px;
+        }
+
+        .description {
+            color: var(--muted);
+            font-size: 12px;
+            line-height: 2;
+            margin-bottom: 20px;
+        }
+
+        .input-label {
+            display: block;
+            font-size: 12px;
+            margin-bottom: 8px;
+        }
+
+        .amount-input {
+            width: 100%;
+            background: var(--surface2);
+            border: 1px solid var(--border);
+            border-radius: 12px;
+            color: white;
+            padding: 15px;
+            font-size: 17px;
+            outline: none;
+            direction: ltr;
+            text-align: right;
+        }
+
+        .amount-input:focus {
+            border-color: var(--primary);
+        }
+
+        .hint {
+            color: var(--muted);
+            font-size: 11px;
+            margin-top: 9px;
+        }
+
+        .error-message {
+            color: var(--red);
+            font-size: 12px;
+            margin-top: 10px;
+            min-height: 18px;
+        }
+
+        .card-number {
+            direction: ltr;
+            text-align: center;
+            font-size: 21px;
+            font-weight: 800;
+            letter-spacing: 1px;
+            background: var(--surface2);
+            padding: 15px 8px;
+            border-radius: 12px;
+            margin: 12px 0;
+            overflow-wrap: anywhere;
+        }
+
+        .holder {
+            text-align: center;
+            color: var(--muted);
+            font-size: 12px;
+        }
+
+        .payment-amount {
+            text-align: center;
+            font-size: 22px;
+            font-weight: 800;
+            margin: 20px 0;
+        }
+
+        .copy-btn {
+            width: 100%;
+            padding: 12px;
+            border-radius: 11px;
+            background: var(--surface2);
+            color: white;
+            font-size: 12px;
+        }
+
+        .tracking {
+            padding: 12px;
+            border-radius: 10px;
+            background: rgba(37,197,139,.1);
+            color: var(--green);
+            font-size: 12px;
+            text-align: center;
+            margin-top: 15px;
+            overflow-wrap: anywhere;
+        }
+
+        .notice {
+            color: var(--muted);
+            font-size: 11px;
+            line-height: 2;
+            margin-top: 15px;
+        }
+
+        .loading { opacity: .6; pointer-events: none; }
+        .wallet-actions {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    flex-wrap: wrap;
+}
+        .transactions-btn {
+    border: 1px solid rgba(255, 255, 255, 0.18);
+    background: rgba(255, 255, 255, 0.08);
+    color: inherit;
+    padding: 11px 14px;
+    border-radius: 12px;
+    font-family: inherit;
+    font-size: 13px;
+    cursor: pointer;
+}
+
+.transactions-btn:active {
+    transform: scale(0.97);
+}
+
+@media (max-width: 480px) {
+    .wallet-actions {
+        width: 100%;
+    }
+
+    .wallet-actions button {
+        flex: 1;
+        white-space: nowrap;
+    }
+}
+.campaign-type-list {
+    display: flex;
+    flex-direction: column;
+    gap: 12px;
+    margin-top: 20px;
+}
+
+.campaign-type-card {
+    width: 100%;
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    padding: 16px;
+    border: 1px solid rgba(255, 255, 255, 0.10);
+    border-radius: 16px;
+    background: rgba(255, 255, 255, 0.05);
+    color: inherit;
+    font-family: inherit;
+    text-align: right;
+    cursor: pointer;
+    transition: 0.2s ease;
+}
+
+.campaign-type-card:hover {
+    background: rgba(255, 255, 255, 0.08);
+    transform: translateY(-1px);
+}
+
+.campaign-type-card:active {
+    transform: scale(0.98);
+}
+
+.campaign-type-icon {
+    width: 46px;
+    height: 46px;
+    min-width: 46px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    border-radius: 13px;
+    background: rgba(255, 255, 255, 0.08);
+    font-size: 22px;
+}
+
+.campaign-type-content {
+    flex: 1;
+    min-width: 0;
+    display: flex;
+    flex-direction: column;
+    gap: 5px;
+}
+
+.campaign-type-content strong {
+    font-size: 14px;
+}
+
+.campaign-type-content span {
+    font-size: 11px;
+    line-height: 1.8;
+    opacity: 0.65;
+}
+
+.campaign-type-arrow {
+    font-size: 18px;
+    opacity: 0.5;
+}
+.target-input-row {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+}
+
+.target-input-row .amount-input {
+    flex: 1;
+    min-width: 0;
+    direction: ltr;
+    text-align: left;
+}
+
+.target-add-btn {
+    border: 0;
+    border-radius: 12px;
+    padding: 12px 18px;
+    background: #2563eb;
+    color: #fff;
+    font-family: inherit;
+    font-size: 13px;
+    cursor: pointer;
+    white-space: nowrap;
+}
+
+.target-selected-header {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    margin-top: 24px;
+    margin-bottom: 12px;
+    font-size: 13px;
+}
+
+.target-selected-header span {
+    opacity: 0.65;
+    font-size: 12px;
+}
+
+.selected-target-list {
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+}
+
+.target-item {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 10px;
+    padding: 12px;
+    border: 1px solid rgba(255,255,255,0.10);
+    border-radius: 12px;
+    background: rgba(255,255,255,0.04);
+}
+
+.target-item-name {
+    direction: ltr;
+    text-align: left;
+    font-size: 13px;
+    font-weight: 600;
+    overflow-wrap: anywhere;
+}
+
+.target-remove-btn {
+    border: 0;
+    border-radius: 8px;
+    padding: 7px 10px;
+    background: rgba(239,68,68,0.12);
+    color: #ef4444;
+    font-family: inherit;
+    cursor: pointer;
+    font-size: 12px;
+}
+
+.divider-space {
+    height: 1px;
+    background: rgba(255,255,255,0.10);
+    margin: 24px 0;
+}
+
+.target-summary {
+    margin-top: 20px;
+    padding: 13px;
+    border-radius: 12px;
+    background: rgba(255,255,255,0.05);
+    font-size: 13px;
+    text-align: center;
+}
+.ad-textarea {
+    width: 100%;
+    min-height: 150px;
+    resize: vertical;
+    border: 1px solid var(--border);
+    border-radius: 14px;
+    background: var(--surface);
+    color: var(--text);
+    padding: 14px;
+    font-family: inherit;
+    font-size: 15px;
+    line-height: 1.9;
+    outline: none;
+}
+
+.ad-textarea:focus {
+    border-color: var(--primary);
+}
+
+#adTextCounter {
+    font-size: 13px;
+    color: var(--muted);
+}
+#adImageInput {
+    padding: 12px;
+    font-size: 13px;
+}
+
+#adImagePreviewBox {
+    margin-top: 12px;
+}
+
+#adImagePreviewBox img {
+    display: block;
+    background: var(--surface);
+}
+
+.preview-box {
+    width: 100%;
+    padding: 14px;
+    border: 1px solid var(--border);
+    border-radius: 14px;
+    background: var(--surface);
+    color: var(--text);
+    font-size: 15px;
+    line-height: 1.9;
+    word-break: break-word;
+    margin-bottom: 18px;
+}
+
+.preview-image-box {
+    width: 100%;
+    padding: 10px;
+    border: 1px solid var(--border);
+    border-radius: 14px;
+    background: var(--surface);
+    margin-bottom: 18px;
+}
+
+.preview-image-box img {
+    display: block;
+    width: 100%;
+    max-height: 260px;
+    object-fit: contain;
+    border-radius: 10px;
+}
+.preview-actions {
+    display: flex;
+    flex-direction: column;
+    gap: 12px;
+    margin-top: 20px;
+}
+
+.secondary-btn {
+    width: 100%;
+    padding: 14px;
+    border: 1px solid var(--border);
+    border-radius: 14px;
+    background: var(--surface);
+    color: var(--text);
+    font-family: inherit;
+    font-size: 15px;
+    font-weight: 600;
+    cursor: pointer;
+}
+/* کارت‌های تبلیغات */
+.campaign-list {
+    display: flex;
+    flex-direction: column;
+    gap: 14px;
+}
+
+.campaign-card {
+    position: relative;
+    padding: 18px;
+    border: 1px solid var(--border);
+    border-radius: 16px;
+    background: var(--surface);
+    box-shadow: 0 3px 12px rgba(0, 0, 0, 0.04);
+    transition: border-color 0.2s, transform 0.2s;
+}
+
+.campaign-card h3 {
+    margin: 0 0 12px;
+    color: var(--text);
+    font-size: 16px;
+    font-weight: 700;
+}
+
+.campaign-card p {
+    margin: 12px 0;
+    color: var(--muted);
+    font-size: 14px;
+    line-height: 1.8;
+    overflow-wrap: anywhere;
+}
+
+.campaign-status {
+    display: inline-flex;
+    align-items: center;
+    padding: 5px 11px;
+    border-radius: 20px;
+    font-size: 12px;
+    font-weight: 700;
+}
+
+.campaign-status.status-draft {
+    background: #e5e7eb;
+    color: #374151;
+}
+
+.campaign-status.status-pending {
+    background: #ffedd5;
+    color: #c2410c;
+}
+
+.campaign-status.status-approved {
+    background: #dbeafe;
+    color: #1d4ed8;
+}
+
+.campaign-status.status-active {
+    background: #dcfce7;
+    color: #15803d;
+}
+
+.campaign-status.status-completed {
+    background: #f3e8ff;
+    color: #7e22ce;
+}
+
+.campaign-status.status-rejected {
+    background: #fee2e2;
+    color: #b91c1c;
+}
+
+.campaign-details {
+    padding-top: 12px;
+    margin-top: 12px;
+    border-top: 1px solid var(--border);
+    color: var(--muted);
+    font-size: 13px;
+}
+
+.campaign-card.draft-editable {
+    cursor: pointer;
+    border-color: var(--primary);
+}
+
+.campaign-card.draft-editable:active {
+    transform: scale(0.99);
+}
+/* Campaign Performance Report */
+.campaign-report {
+    margin-top: 16px;
+    padding: 14px;
+    border-radius: 14px;
+    background: rgba(128, 128, 128, 0.08);
+    border: 1px solid rgba(128, 128, 128, 0.15);
+}
+
+.campaign-report-title {
+    font-size: 13px;
+    font-weight: 700;
+    margin-bottom: 12px;
+    color: var(--text-color, inherit);
+}
+
+.campaign-report-grid {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 10px;
+}
+
+.report-item {
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+    padding: 11px;
+    border-radius: 10px;
+    background: rgba(128, 128, 128, 0.07);
+}
+
+.report-item span {
+    font-size: 11px;
+    opacity: 0.7;
+}
+
+.report-item strong {
+    font-size: 17px;
+    font-weight: 800;
+    direction: rtl;
+    overflow-wrap: anywhere;
+}
+.recent-campaign-container {
+    margin-top: 15px;
+}
+    </style>
+</head>
+
+<body>
+
+<div class="container">
+
+<header class="header">
+    <div class="brand">
+        <div class="brand-icon">
+            <svg viewBox="0 0 24 24" aria-hidden="true">
+                <path d="M4 11v2"></path>
+                <path d="M7 9.5 17 5v14l-10-4.5z"></path>
+                <path d="M7 14.5V19a2 2 0 0 0 2 2h1"></path>
+                <path d="M19 9a4 4 0 0 1 0 6"></path>
+            </svg>
+        </div>
+
+        <div>
+            <h1>پنل تبلیغات تلگرام</h1>
+            <p>مدیریت هوشمند کمپین‌های تبلیغاتی</p>
+        </div>
+    </div>
+
+    <div class="avatar">
+        <svg viewBox="0 0 24 24" aria-hidden="true">
+            <circle cx="12" cy="8" r="3.5"></circle>
+            <path d="M5 20c.8-3.5 3.3-5.5 7-5.5s6.2 2 7 5.5"></path>
+        </svg>
+    </div>
+</header>
+
+<div id="status">در حال احراز هویت...</div>
+
+<main id="dashboard" class="hidden">
+
+    <section class="welcome">
+        <h2 id="welcomeName">سلام 👋</h2>
+        <p>به پنل مدیریت تبلیغات تلگرام خوش آمدید</p>
+    </section>
+
+        
+<section class="wallet" id="wallet">
+    <div class="wallet-label">موجودی قابل استفاده</div>
+
+    <div class="wallet-amount" id="walletBalance">۰</div>
+
+    <div class="wallet-unit">تومان</div>
+
+    <div class="wallet-bottom">
+        <div class="reserved">
+            رزروشده:
+            <strong id="reservedBalance">۰</strong>
+            تومان
+        </div>
+
+        <div class="wallet-actions">
+            <button class="deposit-btn" id="depositButton">
+                + افزایش موجودی
+            </button>
+
+            <button class="transactions-btn" id="transactionsButton">
+                <span>↗</span>
+                تاریخچه تراکنش‌ها
+            </button>
+        </div>
+    </div>
+</section>
+
+<div class="section-title">
+    <h3>وضعیت تبلیغات</h3>
+    <span>آمار حساب شما</span>
+</div>
+
+
+<section class="stats">
+
+    <div class="stat-card"
+         id="totalCampaignsCard"
+         onclick="showCampaignList('all')"
+         style="cursor:pointer;">
+
+        <div class="stat-icon">📢</div>
+
+        <div class="stat-value" id="totalCampaignsCount">۰</div>
+
+        <div class="stat-label">کل تبلیغات</div>
+    </div>
+
+    <div class="stat-card"
+         id="activeCampaignsCard"
+         onclick="showCampaignList('active')"
+         style="cursor:pointer;">
+
+        <div class="stat-icon">🚀</div>
+
+        <div class="stat-value" id="activeCampaignsCount">۰</div>
+
+        <div class="stat-label">تبلیغات فعال</div>
+    </div>
+
+</section>
+<div id="recentCampaignContainer" class="recent-campaign-container">
+    <div class="empty">
+        <strong>هنوز تبلیغی ثبت نکرده‌اید</strong>
+        تبلیغات شما در این قسمت نمایش داده می‌شوند.
+    </div>
+</div>
+
+        <button class="create-btn" id="createCampaignButton">
+            + ساخت تبلیغ جدید
+        </button>
+
+    </main>
+    
+<section id="createCampaignPage" class="hidden">
+
+    <button class="back-btn" id="campaignBackButton">
+        → بازگشت به پنل
+    </button>
+
+    <div class="panel">
+
+        <h2>ساخت تبلیغ جدید</h2>
+
+        <p class="description">
+            ابتدا برای کمپین خود یک نام انتخاب کنید، سپس روش هدف‌گذاری را مشخص کنید.
+        </p>
+
+        <label class="input-label" for="campaignTitleInput">
+            نام کمپین
+        </label>
+
+        <input
+            type="text"
+            id="campaignTitleInput"
+            class="amount-input"
+            placeholder="مثلاً تبلیغات فروشگاه پاییزه"
+            maxlength="100"
+            autocomplete="off"
+        >
+
+        <div class="hint">
+            این نام برای شناسایی و مدیریت کمپین شما استفاده می‌شود.
+        </div>
+
+        <div id="campaignTitleError" class="error-message"></div>
+
+        <div class="section-title" style="margin-top: 25px;">
+            <h3>انتخاب روش هدف‌گذاری</h3>
+        </div>
+
+        <div class="campaign-type-list">
+
+            <button
+                type="button"
+                class="campaign-type-card"
+                data-campaign-type="channel"
+            >
+                <div class="campaign-type-icon">📢</div>
+
+                <div class="campaign-type-content">
+                    <strong>کانال تلگرام</strong>
+                    <span>
+                        تبلیغ خود را برای کانال‌های تلگرامی هدف‌گذاری کنید.
+                    </span>
+                </div>
+
+                <div class="campaign-type-arrow">←</div>
+            </button>
+
+            <button
+                type="button"
+                class="campaign-type-card"
+                data-campaign-type="bot"
+            >
+                <div class="campaign-type-icon">🤖</div>
+
+                <div class="campaign-type-content">
+                    <strong>ربات تلگرام</strong>
+                    <span>
+                        تبلیغ خود را برای کاربران ربات‌های تلگرامی هدف‌گذاری کنید.
+                    </span>
+                </div>
+
+                <div class="campaign-type-arrow">←</div>
+            </button>
+
+            <button
+                type="button"
+                class="campaign-type-card"
+                data-campaign-type="search"
+            >
+                <div class="campaign-type-icon">🔎</div>
+
+                <div class="campaign-type-content">
+                    <strong>جستجوی تلگرام</strong>
+                    <span>
+                        تبلیغ خود را بر اساس کلمات و عبارت‌های جستجو هدف‌گذاری کنید.
+                    </span>
+                </div>
+
+                <div class="campaign-type-arrow">←</div>
+            </button>
+
+        </div>
+
+    </div>
+    
+</section>
+
+<section id="searchKeywordsPage" class="hidden">
+
+    <button class="back-btn" id="searchKeywordsBackButton">
+        → بازگشت به انتخاب نوع تبلیغ
+    </button>
+
+    <div class="panel">
+
+        <h2>عبارت‌های جستجوی تلگرام</h2>
+
+        <p class="description">
+            کلمات و عبارت‌هایی را وارد کنید که می‌خواهید تبلیغ شما هنگام جستجوی آن‌ها نمایش داده شود.
+        </p>
+
+        <label class="input-label" for="searchKeywordInput">
+            عبارت جستجو
+        </label>
+
+        <div class="target-input-row">
+
+            <input
+                type="text"
+                id="searchKeywordInput"
+                class="amount-input"
+                placeholder="مثلاً خرید لباس"
+                maxlength="255"
+                autocomplete="off"
+            >
+
+            <button
+                type="button"
+                class="target-add-btn"
+                id="addSearchKeywordButton"
+            >
+                افزودن
+            </button>
+
+        </div>
+
+        <div class="hint">
+            حداکثر ۱۰ کلمه یا عبارت جستجو می‌توانید اضافه کنید.
+        </div>
+
+        <div id="searchKeywordError" class="error-message"></div>
+
+        <div class="target-selected-header">
+            <strong>عبارت‌های انتخاب‌شده</strong>
+            <span id="searchKeywordsCount">۰ از ۱۰</span>
+        </div>
+
+        <div
+            id="selectedSearchKeywordsList"
+            class="selected-target-list"
+        >
+            <div class="hint" id="noSearchKeywords">
+                هنوز عبارتی اضافه نکرده‌اید.
+            </div>
+        </div>
+
+        <div class="divider-space"></div>
+
+        <button
+            type="button"
+            class="primary-btn"
+            id="continueSearchKeywordsButton"
+        >
+            ادامه
+        </button>
+
+        <div
+            id="continueSearchKeywordsError"
+            class="error-message"
+        ></div>
+
+    </div>
+
+</section>
+<section id="searchDestinationPage" class="hidden">
+
+    <button class="back-btn" id="searchDestinationBackButton">
+        → بازگشت به عبارت‌های جستجو
+    </button>
+
+    <div class="panel">
+
+        <h2>مقصد تبلیغ</h2>
+
+        <p class="description">
+            کانال یا رباتی را انتخاب کنید که می‌خواهید تبلیغ آن در نتایج جستجو نمایش داده شود.
+        </p>
+
+        <label class="input-label">
+            نوع مقصد
+        </label>
+
+        <div class="campaign-type-grid">
+
+            <button
+                type="button"
+                class="campaign-type-card"
+                data-search-destination-type="channel"
+            >
+                <div class="campaign-type-icon">📢</div>
+
+                <div class="campaign-type-content">
+                    <strong>کانال تلگرام</strong>
+                    <span>
+                        تبلیغ کانال شما نمایش داده می‌شود.
+                    </span>
+                </div>
+
+                <div class="campaign-type-arrow">←</div>
+            </button>
+
+            <button
+                type="button"
+                class="campaign-type-card"
+                data-search-destination-type="bot"
+            >
+                <div class="campaign-type-icon">🤖</div>
+
+                <div class="campaign-type-content">
+                    <strong>ربات تلگرام</strong>
+                    <span>
+                        تبلیغ ربات شما نمایش داده می‌شود.
+                    </span>
+                </div>
+
+                <div class="campaign-type-arrow">←</div>
+            </button>
+
+        </div>
+
+        <label
+            class="input-label"
+            for="searchDestinationInput"
+            style="margin-top:16px;"
+        >
+            آیدی کانال یا ربات
+        </label>
+
+        <input
+            type="text"
+            id="searchDestinationInput"
+            class="amount-input"
+            placeholder="@channelname"
+            dir="ltr"
+            autocomplete="off"
+        >
+
+        <div class="hint">
+            آیدی عمومی کانال یا ربات را با @ یا لینک عمومی تلگرام وارد کنید.
+        </div>
+
+        <div
+            id="searchDestinationError"
+            class="error-message"
+        ></div>
+
+        <button
+            type="button"
+            class="primary-btn"
+            id="continueSearchDestinationButton"
+        >
+            ادامه و پیش‌نمایش
+        </button>
+
+    </div>
+
+</section>
+
+    <section id="channelTargetPage" class="hidden">
+    <button class="back-btn" id="channelBackButton">
+        → بازگشت به انتخاب نوع تبلیغ
+    </button>
+
+    <div class="panel">
+
+        <h2>هدف‌گذاری کانال‌های تلگرام</h2>
+
+        <p class="description">
+            کانال‌هایی را که می‌خواهید تبلیغ شما در آن‌ها هدف‌گذاری شود انتخاب کنید.
+        </p>
+
+        <div class="section-title">
+            <h3>کانال‌های دلخواه من</h3>
+            <span>افزودن دستی</span>
+        </div>
+
+        <label class="input-label" for="channelUsernameInput">
+            آیدی کانال تلگرام
+        </label>
+
+        <div class="target-input-row">
+            <input
+                type="text"
+                id="channelUsernameInput"
+                class="amount-input"
+                placeholder="@channelname"
+                dir="ltr"
+                autocomplete="off"
+            >
+
+            <button
+                type="button"
+                class="target-add-btn"
+                id="addChannelButton"
+            >
+                افزودن
+            </button>
+        </div>
+
+        <div class="hint">
+            آیدی کانال باید عمومی و با @ یا بدون آن وارد شود.
+        </div>
+
+        <div id="channelInputError" class="error-message"></div>
+
+        <div class="target-selected-header">
+            <strong>کانال‌های انتخاب‌شده</strong>
+            <span id="selectedChannelsCount">۰ کانال</span>
+        </div>
+
+        <div id="selectedChannelsList" class="selected-target-list">
+
+            <div class="hint" id="noSelectedChannels">
+                هنوز کانالی اضافه نکرده‌اید.
+            </div>
+
+        </div>
+
+        <div class="divider-space"></div>
+
+        <div class="section-title">
+            <h3>کانال‌های پیشنهادی ما</h3>
+            <span>انتخاب از بانک ما</span>
+        </div>
+
+        <div class="hint" id="recommendedChannelsEmpty">
+            بانک کانال‌های پیشنهادی به‌زودی در دسترس قرار می‌گیرد.
+        </div>
+
+        <div id="recommendedChannelsList"></div>
+
+        <div class="target-summary" id="channelTargetSummary">
+            تعداد کانال‌های انتخاب‌شده: ۰
+        </div>
+
+        <button
+            type="button"
+            class="primary-btn"
+            id="continueChannelButton"
+        >
+            ادامه
+        </button>
+
+        <div id="continueChannelError" class="error-message"></div>
+
+    </div>
+
+</section>
+
+</section>
+<section id="adContentPage" class="hidden">
+
+    <button class="back-btn" id="adContentBackButton">
+        → بازگشت به هدف‌گذاری کانال
+    </button>
+
+    <div class="panel">
+
+        <h2>متن تبلیغ</h2>
+
+        <p class="description">
+            متن تبلیغ خود را وارد کنید. متن باید کوتاه و جذاب باشد.
+        </p>
+
+        <div class="section-title">
+            <h3>متن تبلیغ</h3>
+            <span id="adTextCounter">۰ / ۱۶۰</span>
+        </div>
+
+        <textarea
+            id="adTextInput"
+            class="ad-textarea"
+            maxlength="160"
+            rows="6"
+            placeholder="متن تبلیغ خود را اینجا بنویسید..."
+        ></textarea>
+
+        <div class="hint">
+            حداکثر ۱۶۰ کاراکتر.
+        </div>
+
+        <div id="adTextError" class="error-message"></div>
+
+        <div class="target-summary">
+            کانال‌های انتخاب‌شده:
+            <strong id="adSelectedChannelsCount">۰</strong>
+        </div>
+
+        <button
+            type="button"
+            class="primary-btn"
+            id="continueAdContentButton"
+        >
+            ادامه
+        </button>
+
+        <div id="continueAdContentError" class="error-message"></div>
+
+    </div>
+
+</section>
+
+<section id="adDetailsPage" class="hidden">
+
+    <button class="back-btn" id="adDetailsBackButton">
+        → بازگشت به متن تبلیغ
+    </button>
+
+    <div class="panel">
+
+        <h2>تصویر و لینک تبلیغ</h2>
+
+        <p class="description">
+            در صورت تمایل می‌توانید برای تبلیغ خود تصویر و لینک مقصد تعیین کنید.
+        </p>
+
+        <div class="section-title">
+            <h3>تصویر تبلیغ</h3>
+            <span>اختیاری</span>
+        </div>
+
+        <label class="input-label" for="adImageInput">
+            انتخاب تصویر افقی
+        </label>
+
+        <input
+            type="file"
+            id="adImageInput"
+            class="amount-input"
+            accept="image/*"
+        >
+
+        <div class="hint">
+            انتخاب تصویر اختیاری است.
+        </div>
+
+        <div id="adImagePreviewBox" class="hidden">
+            <img
+                id="adImagePreview"
+                alt="پیش‌نمایش تصویر تبلیغ"
+                style="width:100%; max-height:220px; object-fit:contain; border-radius:12px; margin-top:12px;"
+            >
+
+            <button
+                type="button"
+                class="target-remove-btn"
+                id="removeAdImageButton"
+            >
+                حذف تصویر
+            </button>
+        </div>
+
+        <div class="divider-space"></div>
+
+        <div class="section-title">
+            <h3>لینک مقصد</h3>
+            <span>ضروری</span>
+        </div>
+
+        <label class="input-label" for="adDestinationInput">
+            آدرس مقصد تبلیغ
+        </label>
+
+   <input
+    type="text"
+    id="adDestinationInput"
+    class="amount-input"
+    placeholder="@username یا https://t.me/username"
+    dir="ltr"
+>
+
+<div class="hint">
+    آیدی تلگرام (مثل @mychannel) یا لینک مقصد را وارد کنید.
+</div>
+        <!-- مقصد اختصاصی تبلیغات جستجو -->
+        
+
+        <div id="adDetailsError" class="error-message"></div>
+
+        <button
+            type="button"
+            class="primary-btn"
+            id="continueAdDetailsButton"
+        >
+            ادامه و پیش‌نمایش
+        </button>
+
+    </div>
+
+</section>
+
+<section id="adPreviewPage" class="hidden">
+
+    <button class="back-btn" id="adPreviewBackButton">
+        → بازگشت
+    </button>
+
+    <div class="panel">
+
+        <h2>پیش‌نمایش تبلیغ</h2>
+
+        <p class="description">
+            اطلاعات تبلیغ خود را بررسی کنید و در صورت تأیید، آن را ذخیره یا برای انتشار ارسال کنید.
+        </p>
+
+        <!-- متن تبلیغ: فقط Channel و Bot -->
+        <div id="previewTextSection">
+
+            <div class="section-title">
+                <h3>متن تبلیغ</h3>
+            </div>
+
+            <div id="previewAdText" class="preview-box"></div>
+
+        </div>
+
+        <!-- هدف‌گذاری -->
+        <div class="section-title">
+            <h3 id="previewTargetsTitle">کانال‌های هدف</h3>
+        </div>
+
+        <div id="previewChannels" class="preview-box"></div>
+
+        <!-- تصویر: فقط Channel و Bot -->
+        <div id="previewImageSection" class="hidden">
+
+            <div class="section-title">
+                <h3>تصویر تبلیغ</h3>
+            </div>
+
+            <div class="preview-image-box">
+                <img
+                    id="previewAdImage"
+                    alt="تصویر تبلیغ"
+                >
+            </div>
+
+        </div>
+
+        <!-- لینک مقصد: فقط Channel و Bot -->
+        <div id="previewDestinationSection">
+
+            <div class="section-title">
+                <h3>لینک مقصد</h3>
+            </div>
+
+            <div
+                id="previewDestination"
+                class="preview-box"
+                dir="ltr">
+            </div>
+
+        </div>
+
+        <div
+            id="adPreviewError"
+            class="error-message">
+        </div>
+
+        <div class="preview-actions">
+
+            <button
+                type="button"
+                class="primary-btn"
+                id="publishAdButton">
+                ادامه برای انتشار
+            </button>
+
+            <button
+                type="button"
+                class="secondary-btn"
+                id="saveAdDraftButton">
+                ذخیره پیش‌نویس
+            </button>
+
+        </div>
+
+    </div>
+
+</section>
+
+<section id="campaignBudgetPage" class="hidden">
+
+    <button class="back-btn" id="campaignBudgetBackButton">
+        → بازگشت به پیش‌نمایش
+    </button>
+
+    <div class="panel">
+
+        <h2>بودجه کمپین</h2>
+
+        <p class="description">
+            مبلغ موردنظر خود را برای کل کمپین تبلیغاتی وارد کنید.
+        </p>
+
+        <div class="wallet">
+            <div class="wallet-label">موجودی قابل استفاده</div>
+            <div class="wallet-amount" id="campaignAvailableBalance">۰</div>
+            <div class="wallet-unit">تومان</div>
+        </div>
+
+        <div class="section-title">
+            <h3>مبلغ کمپین</h3>
+            <span>حداقل ۵۰۰ هزار تومان</span>
+        </div>
+
+        <input
+            type="number"
+            id="campaignBudgetInput"
+            class="amount-input"
+            min="500000"
+            step="10000"
+            placeholder="مثلاً ۱۰۰۰۰۰۰"
+            inputmode="numeric"
+            dir="ltr"
+        >
+
+        <div class="hint">
+            این مبلغ یک‌بار برای کل کمپین رزرو می‌شود.
+        </div>
+
+        <div id="campaignBudgetError" class="error-message"></div>
+
+        <button
+            type="button"
+            class="primary-btn"
+            id="confirmCampaignBudgetButton">
+            تأیید بودجه و ثبت کمپین
+        </button>
+
+    </div>
+
+</section>
+
+
+
+
+    <section id="depositPage" class="hidden">
+
+        <button class="back-btn" id="backButton">→ بازگشت به پنل</button>
+
+        <div class="panel" id="amountPanel">
+            <h2>افزایش موجودی کیف پول</h2>
+            <p class="description">
+                مبلغ موردنظر خود را وارد کنید. پس از ثبت درخواست،
+                اطلاعات کارت مقصد نمایش داده می‌شود.
+            </p>
+
+            <label class="input-label" for="amountInput">مبلغ شارژ به تومان</label>
+
+            <input
+                type="number"
+                id="amountInput"
+                class="amount-input"
+                min="500000"
+                step="1000"
+                inputmode="numeric"
+                placeholder="مثلاً ۵۰۰۰۰۰"
+            >
+
+            <div class="hint">حداقل مبلغ شارژ: ۵۰۰٬۰۰۰ تومان</div>
+
+            <div id="amountError" class="error-message"></div>
+
+            <button class="primary-btn" id="submitAmountButton">
+                ادامه و دریافت اطلاعات کارت
+            </button>
+        </div>
+
+        <div class="panel hidden" id="paymentPanel">
+            <h2>اطلاعات پرداخت</h2>
+            <p class="description">
+                مبلغ زیر را به شماره کارت مقصد واریز کنید.
+                سپس دکمه انتقال به ربات را بزنید و رسید را ارسال کنید.
+            </p>
+
+            <div class="holder" id="cardHolder"></div>
+            <div class="card-number" id="cardNumber"></div>
+
+            <button class="copy-btn" id="copyCardButton">
+                کپی شماره کارت
+            </button>
+
+            <div class="payment-amount">
+                <span id="paymentAmount"></span>
+                <small>تومان</small>
+            </div>
+
+            <div class="tracking">
+                کد رهگیری:
+                <strong id="trackingCode"></strong>
+            </div>
+
+            <button class="primary-btn" id="goToBotButton">
+                پرداخت کردم؛ ارسال رسید در ربات
+            </button>
+
+            <p class="notice">
+                پس از انتقال وجه، وارد ربات شوید و تصویر رسید و شماره پیگیری
+                بانکی را ارسال کنید. موجودی پس از تأیید مدیر افزایش می‌یابد.
+            </p>
+        </div>
+
+    </section>
+    
+<section id="transactionsPage" class="hidden">
+
+    <button class="back-btn" id="transactionsBackButton">
+        → بازگشت به پنل
+    </button>
+
+    <div class="panel">
+        <h2>تاریخچه تراکنش‌ها</h2>
+
+        <p class="description">
+            سوابق شارژ و تغییرات موجودی کیف پول شما
+        </p>
+
+        <div id="transactionsLoading" class="hint">
+            در حال دریافت تراکنش‌ها...
+        </div>
+
+        <div id="transactionsError" class="error-message"></div>
+
+        <div id="transactionsList"></div>
+
+        <button
+            class="primary-btn hidden"
+            id="loadMoreTransactions"
+        >
+            نمایش تراکنش‌های بیشتر
+        </button>
+
+        <div id="transactionsEmpty" class="hint hidden">
+            هنوز تراکنشی برای کیف پول شما ثبت نشده است.
+        </div>
+    </div>
+
+</section>
+
+<section id="campaignListPage" class="hidden">
+
+    <button class="back-btn" id="campaignListBackButton">
+        → بازگشت به پنل
+    </button>
+
+    <div class="panel">
+
+        <h2>تبلیغات من</h2>
+
+        <p class="description">
+            مشاهده وضعیت و گزارش کمپین‌های تبلیغاتی شما
+        </p>
+
+        
+
+        <div id="campaignListLoading" class="hint hidden">
+            در حال دریافت تبلیغات...
+        </div>
+
+        <div id="campaignListError" class="error-message"></div>
+
+        <div id="campaignList" class="campaign-list"></div>
+
+        <div id="campaignListEmpty" class="hint hidden">
+           هنوز هیچ تبلیغی ثبت نکرده‌اید.
+        </div>
+
+    </div>
+
+</section>
+
+
+
+</div>
+
+<nav class="bottom-nav">
+    <a href="#" class="nav-item active" id="homeNav">
+        <span class="nav-icon">
+            <svg viewBox="0 0 24 24" aria-hidden="true">
+                <path d="M3 10.5 12 3l9 7.5"></path>
+                <path d="M5 9.5V21h14V9.5"></path>
+                <path d="M9 21v-6h6v6"></path>
+            </svg>
+        </span>
+        خانه
+    </a>
+
+    <a href="#wallet" class="nav-item" id="walletNav">
+        <span class="nav-icon">
+            <svg viewBox="0 0 24 24" aria-hidden="true">
+                <rect x="3" y="5" width="18" height="15" rx="2"></rect>
+                <path d="M3 9h18"></path>
+                <path d="M16 14h3"></path>
+            </svg>
+        </span>
+        کیف پول
+    </a>
+
+    <a href="#" class="nav-item" id="campaignNav">
+        <span class="nav-icon">
+            <svg viewBox="0 0 24 24" aria-hidden="true">
+                <path d="M4 11v2"></path>
+                <path d="M7 9.5 17 5v14l-10-4.5z"></path>
+                <path d="M7 14.5V19a2 2 0 0 0 2 2h1"></path>
+                <path d="M19 9a4 4 0 0 1 0 6"></path>
+            </svg>
+        </span>
+        تبلیغات
+    </a>
+</nav>
+
+<script src="https://telegram.org/js/telegram-web-app.js"></script>
+
+<script>
+    const statusBox = document.getElementById('status');
+
+    const tg = window.Telegram?.WebApp;
+
+    if (!tg) {
+        statusBox.classList.add('error');
+        statusBox.innerText =
+            'ارتباط با محیط تلگرام برقرار نشد. لطفاً Mini App را از داخل تلگرام باز کنید و دسترسی به telegram.org را بررسی کنید.';
+
+        throw new Error('Telegram WebApp SDK is not available.');
+    }
+
+    tg.ready();
+    tg.expand();
+
+    const initData = tg.initData;
+
+    if (!initData) {
+        statusBox.classList.add('error');
+        statusBox.innerText =
+            'اطلاعات احراز هویت تلگرام دریافت نشد. Mini App را از داخل ربات باز کنید.';
+
+        throw new Error('Telegram initData is empty.');
+    }
+
+    const dashboard = document.getElementById('dashboard');
+    const depositPage = document.getElementById('depositPage');
+    const transactionsPage = document.getElementById('transactionsPage');
+
+    let currentTrackingCode = '';
+    let currentCardNumber = '';
+    let currentAmount = 0;
+
+    // وضعیت تاریخچه تراکنش‌ها
+    let transactionsPageNumber = 1;
+    let transactionsHasMore = false;
+    let transactionsLoading = false;
+
+    // فرمت مبلغ
+    const formatMoney = (amount) => {
+        return new Intl.NumberFormat('fa-IR').format(amount || 0);
+    };
+
+    // فرمت تاریخ شمسی
+    const transactionDateFormatter = new Intl.DateTimeFormat('fa-IR', {
+        dateStyle: 'medium',
+        timeStyle: 'short',
+        calendar: 'persian',
+        timeZone: 'Asia/Tehran'
+    });
+    // عنوان انواع تراکنش
+    function getTransactionType(type) {
+        const types = {
+            deposit: 'شارژ کیف پول',
+            campaign: 'خرید تبلیغ',
+            purchase: 'خرید سرویس',
+            refund: 'بازگشت وجه',
+            withdrawal: 'برداشت'
+        };
+
+        return types[type] || 'تراکنش کیف پول';
+    }
+
+    // جلوگیری از تزریق HTML در اطلاعات دریافتی
+    function escapeTransactionText(value) {
+        return String(value ?? '').replace(/[&<>"']/g, character => ({
+            '&': '&amp;',
+            '<': '&lt;',
+            '>': '&gt;',
+            '"': '&quot;',
+            "'": '&#039;'
+        })[character]);
+    }
+    let availableWalletBalance = 0;
+
+    // احراز هویت کاربر
+   async function authenticate() {
+    if (!initData) {
+        statusBox.classList.add('error');
+        statusBox.innerText = 'این صفحه باید از داخل تلگرام باز شود.';
+        return;
+    }
+
+    try {
+        const response = await fetch('/api/telegram/mini-app/auth', {
+            method: 'POST',
+            headers: {
+                'Content-Type': 'application/json',
+                'Accept': 'application/json'
+            },
+            body: JSON.stringify({
+                init_data: initData
+            })
+        });
+
+        const data = await response.json();
+
+        if (!response.ok || !data.success) {
+            throw new Error(data.message || 'احراز هویت ناموفق بود.');
+        }
+
+        // ذخیره موجودی قابل استفاده برای صفحه بودجه کمپین
+        availableWalletBalance =
+            Number(data.wallet.available_balance) || 0;
+
+        // نمایش نام کاربر
+        document.getElementById('welcomeName').innerText =
+            'سلام ' + (data.user.first_name || 'دوست عزیز') + ' 👋';
+
+        // نمایش موجودی قابل استفاده
+        document.getElementById('walletBalance').innerText =
+            formatMoney(availableWalletBalance);
+
+        // نمایش موجودی رزروشده
+        document.getElementById('reservedBalance').innerText =
+            formatMoney(data.wallet.reserved_balance);
+        // نمایش آمار تبلیغات
+        document.getElementById('totalCampaignsCount').innerText =
+            formatMoney(data.campaigns.total);
+
+        document.getElementById('activeCampaignsCount').innerText =
+            formatMoney(data.campaigns.active);
+        
+        const recentCampaignContainer =
+    document.getElementById('recentCampaignContainer');
+
+if (recentCampaignContainer) {
+
+    const latestCampaign = data.campaigns.latest;
+
+    if (!latestCampaign) {
+
+        recentCampaignContainer.innerHTML = `
+            <div class="empty">
+                <strong>هنوز تبلیغی ثبت نکرده‌اید</strong>
+                تبلیغات شما در این قسمت نمایش داده می‌شوند.
+            </div>
+        `;
+
+    } else {
+
+        const statusLabels = {
+            draft: 'پیش‌نویس',
+            pending: 'در انتظار بررسی',
+            approved: 'تأیید شده',
+            active: 'در حال اجرا',
+            completed: 'تکمیل شده',
+            rejected: 'رد شده'
+        };
+
+        const statusClasses = {
+            draft: 'status-draft',
+            pending: 'status-pending',
+            approved: 'status-approved',
+            active: 'status-active',
+            completed: 'status-completed',
+            rejected: 'status-rejected'
+        };
+
+        recentCampaignContainer.innerHTML = `
+            <div class="campaign-card">
+
+                <div style="display:flex; justify-content:space-between; align-items:center; gap:10px;">
+                    <h3>${latestCampaign.title || `کمپین شماره ${latestCampaign.id}`}</h3>
+
+                    <span class="campaign-status ${statusClasses[latestCampaign.status] || ''}">
+                        ${statusLabels[latestCampaign.status] || latestCampaign.status}
+                    </span>
+                </div>
+
+                <p>${latestCampaign.ad_text || ''}</p>
+
+                <div class="campaign-details">
+                    بودجه: ${formatMoney(latestCampaign.budget || 0)} تومان
+                    |
+                    کانال‌ها: ${latestCampaign.targets_count || 0}
+                </div>
+
+            </div>
+        `;
+    }
+}
+
+        // نمایش داشبورد
+        statusBox.classList.add('hidden');
+        dashboard.classList.remove('hidden');
+
+    } catch (error) {
+        console.error(error);
+        statusBox.classList.add('error');
+        statusBox.innerText = '❌ ' + error.message;
+    }
+}
+    // نمایش صفحه افزایش موجودی
+    function showDepositPage() {
+        dashboard.classList.add('hidden');
+        transactionsPage?.classList.add('hidden');
+        depositPage.classList.remove('hidden');
+
+        document.getElementById('amountPanel').classList.remove('hidden');
+        document.getElementById('paymentPanel').classList.add('hidden');
+        document.getElementById('amountError').innerText = '';
+        document.getElementById('amountInput').value = '';
+    }
+
+    // بازگشت به پنل اصلی
+ // بازگشت به پنل اصلی
+// بازگشت به پنل اصلی
+function showDashboard() {
+    depositPage.classList.add('hidden');
+    transactionsPage?.classList.add('hidden');
+    campaignListPage?.classList.add('hidden');
+    createCampaignPage?.classList.add('hidden');
+    channelTargetPage?.classList.add('hidden');
+
+    dashboard.classList.remove('hidden');
+
+    window.scrollTo({ top: 0, behavior: 'smooth' });
+}
+
+    // ثبت درخواست شارژ
+    document.getElementById('depositButton').addEventListener('click', showDepositPage);
+
+    document.getElementById('backButton').addEventListener('click', showDashboard);
+
+    document.getElementById('submitAmountButton').addEventListener('click', async () => {
+        const button = document.getElementById('submitAmountButton');
+        const errorBox = document.getElementById('amountError');
+
+        const amount = Number(document.getElementById('amountInput').value);
+
+        errorBox.innerText = '';
+
+        if (!Number.isSafeInteger(amount) || amount < 500000) {
+            errorBox.innerText = 'حداقل مبلغ شارژ ۵۰۰٬۰۰۰ تومان است.';
+            return;
+        }
+
+        button.classList.add('loading');
+        button.innerText = 'در حال ثبت درخواست...';
+        button.disabled = true;
+
+        try {
+            const response = await fetch('/api/telegram/mini-app/deposit', {
+                method: 'POST',
+                headers: {
+                    'Content-Type': 'application/json',
+                    'Accept': 'application/json'
+                },
+                body: JSON.stringify({
+                    init_data: initData,
+                    amount: amount
+                })
+            });
+
+            const data = await response.json();
+
+            if (!response.ok || !data.success) {
+                throw new Error(data.message || 'ثبت درخواست ناموفق بود.');
+            }
+
+            currentTrackingCode = data.deposit.tracking_code;
+            currentCardNumber = data.payment.card_number;
+            currentAmount = data.deposit.amount;
+
+            document.getElementById('cardHolder').innerText =
+                'به نام ' + data.payment.card_holder;
+
+            document.getElementById('cardNumber').innerText =
+                currentCardNumber;
+
+            document.getElementById('paymentAmount').innerText =
+                formatMoney(currentAmount);
+
+            document.getElementById('trackingCode').innerText =
+                currentTrackingCode;
+
+            document.getElementById('amountPanel').classList.add('hidden');
+            document.getElementById('paymentPanel').classList.remove('hidden');
+
+        } catch (error) {
+            errorBox.innerText = error.message;
+
+        } finally {
+            button.classList.remove('loading');
+            button.disabled = false;
+            button.innerText = 'ادامه و دریافت اطلاعات کارت';
+        }
+    });
+
+    // کپی شماره کارت
+    document.getElementById('copyCardButton').addEventListener('click', async () => {
+        try {
+            await navigator.clipboard.writeText(currentCardNumber);
+            document.getElementById('copyCardButton').innerText =
+                'شماره کارت کپی شد ✓';
+
+        } catch (error) {
+            tg.showAlert('امکان کپی شماره کارت وجود ندارد.');
+        }
+    });
+
+    // انتقال به ربات برای ارسال رسید
+    document.getElementById('goToBotButton').addEventListener('click', () => {
+        if (!currentTrackingCode) {
+            tg.showAlert('کد رهگیری درخواست پیدا نشد.');
+            return;
+        }
+
+        const botUrl =
+            'https://t.me/ads_bamabot?start=deposit_' +
+            encodeURIComponent(currentTrackingCode);
+
+        tg.openTelegramLink(botUrl);
+    });
+
+    // -------------------------------
+    // تاریخچه تراکنش‌های کیف پول
+    // -------------------------------
+
+    function renderTransaction(transaction) {
+        const isPositive = ['deposit', 'refund'].includes(transaction.type);
+
+        const amountText = (isPositive ? '+' : '-') +
+            formatMoney(transaction.amount);
+
+        const date = transaction.created_at
+            ? transactionDateFormatter.format(new Date(transaction.created_at))
+            : 'نامشخص';
+
+        const description = transaction.description
+            ? escapeTransactionText(transaction.description)
+            : getTransactionType(transaction.type);
+
+        return `
+            <div class="transaction-item">
+                <div class="transaction-info">
+                    <strong>${escapeTransactionText(getTransactionType(transaction.type))}</strong>
+                    <small>${date}</small>
+                    <small>${description}</small>
+                </div>
+
+                <div class="transaction-amount ${isPositive ? 'positive' : 'negative'}">
+                    <strong>${amountText}</strong>
+                    <small>موجودی: ${formatMoney(transaction.balance_after)} تومان</small>
+                </div>
+            </div>
+        `;
+    }
+
+    async function loadTransactions(reset = false) {
+        if (transactionsLoading) return;
+
+        if (reset) {
+            transactionsPageNumber = 1;
+            transactionsHasMore = false;
+
+            document.getElementById('transactionsList').innerHTML = '';
+            document.getElementById('transactionsError').innerText = '';
+            document.getElementById('transactionsEmpty').classList.add('hidden');
+        }
+
+        const loadingBox = document.getElementById('transactionsLoading');
+        const errorBox = document.getElementById('transactionsError');
+        const loadMoreButton = document.getElementById('loadMoreTransactions');
+        const emptyBox = document.getElementById('transactionsEmpty');
+
+        transactionsLoading = true;
+        loadingBox.classList.remove('hidden');
+        loadMoreButton.classList.add('hidden');
+
+        try {
+            const response = await fetch('/api/telegram/mini-app/transactions', {
+                method: 'POST',
+                headers: {
+                    'Content-Type': 'application/json',
+                    'Accept': 'application/json'
+                },
+                body: JSON.stringify({
+                    init_data: initData,
+                    page: transactionsPageNumber
+                })
+            });
+
+            const data = await response.json();
+
+            if (!response.ok || !data.success) {
+                throw new Error(
+                    data.message || 'دریافت تاریخچه تراکنش‌ها ناموفق بود.'
+                );
+            }
+
+            const transactions = data.transactions || [];
+
+            if (transactions.length === 0 && transactionsPageNumber === 1) {
+                emptyBox.classList.remove('hidden');
+            } else {
+                document.getElementById('transactionsList').insertAdjacentHTML(
+                    'beforeend',
+                    transactions.map(renderTransaction).join('')
+                );
+            }
+
+            transactionsHasMore = data.pagination.has_more;
+            transactionsPageNumber++;
+
+            if (transactionsHasMore) {
+                loadMoreButton.classList.remove('hidden');
+            }
+
+        } catch (error) {
+            console.error(error);
+            errorBox.innerText = error.message;
+
+        } finally {
+            transactionsLoading = false;
+            loadingBox.classList.add('hidden');
+        }
+    }
+
+    // ورود به صفحه تاریخچه
+    function showTransactionsPage() {
+        dashboard.classList.add('hidden');
+        depositPage.classList.add('hidden');
+        transactionsPage.classList.remove('hidden');
+
+        loadTransactions(true);
+    }
+
+    // دکمه بازگشت از تاریخچه
+    document.getElementById('transactionsBackButton')
+        ?.addEventListener('click', showDashboard);
+
+    // دریافت تراکنش‌های بیشتر
+    document.getElementById('loadMoreTransactions')
+        ?.addEventListener('click', () => {
+            if (transactionsHasMore) {
+                loadTransactions();
+            }
+        });
+
+    // دکمه ورود به تاریخچه در پنل
+    document.getElementById('transactionsButton')
+        ?.addEventListener('click', showTransactionsPage);
+
+    // -------------------------------
+    // منوی پایین Mini App
+    // -------------------------------
+
+    document.getElementById('walletNav').addEventListener('click', (event) => {
+        event.preventDefault();
+
+        if (dashboard.classList.contains('hidden')) {
+            showDashboard();
+        }
+
+        document.getElementById('wallet').scrollIntoView({
+            behavior: 'smooth'
+        });
+    });
+
+    document.getElementById('homeNav').addEventListener('click', (event) => {
+        event.preventDefault();
+
+        showDashboard();
+
+        window.scrollTo({
+            top: 0,
+            behavior: 'smooth'
+        });
+    });
+
+
+    // -------------------------------
+// صفحه فهرست تبلیغات
+// -------------------------------
+
+const campaignListPage = document.getElementById('campaignListPage');
+const campaignList = document.getElementById('campaignList');
+const campaignListLoading = document.getElementById('campaignListLoading');
+const campaignListError = document.getElementById('campaignListError');
+const campaignListEmpty = document.getElementById('campaignListEmpty');
+const campaignListBackButton = document.getElementById('campaignListBackButton');
+
+let selectedCampaignStatus = 'all';
+
+function getCampaignStatusLabel(status) {
+    const labels = {
+        draft: 'پیش‌نویس',
+        pending: 'در انتظار تأیید',
+        approved: 'تأییدشده',
+        active: 'فعال',
+        completed: 'تکمیل‌شده',
+        rejected: 'ردشده'
+    };
+
+    return labels[status] || status;
+}
+
+function getCampaignStatusClass(status) {
+    const classes = {
+        draft: 'status-draft',
+        pending: 'status-pending',
+        approved: 'status-approved',
+        active: 'status-active',
+        completed: 'status-completed',
+        rejected: 'status-rejected'
+    };
+
+    return classes[status] || '';
+}
+
+
+async function loadCampaigns(status = 'all') {
+    campaignList.innerHTML = '';
+    campaignListError.textContent = '';
+    campaignListEmpty.classList.add('hidden');
+    campaignListLoading.classList.remove('hidden');
+
+    try {
+        const response = await fetch('/api/telegram/mini-app/campaigns/list', {
+            method: 'POST',
+            headers: {
+                'Content-Type': 'application/json',
+                'Accept': 'application/json'
+            },
+            body: JSON.stringify({
+                init_data: initData,
+                status: status,
+                page: 1
+            })
+        });
+        const data = await response.json();
+
+        if (!response.ok || !data.success) {
+            throw new Error(
+                data.message || 'دریافت تبلیغات ناموفق بود.'
+            );
+        }
+
+        if (!data.campaigns || data.campaigns.length === 0) {
+            campaignListEmpty.classList.remove('hidden');
+            return;
+        }
+
+        data.campaigns.forEach(campaign => {
+            const card = document.createElement('div');
+            card.className = 'campaign-card';
+
+            const title = document.createElement('h3');
+            title.textContent =
+                campaign.title || `کمپین شماره ${campaign.id}`;
+
+            const status = document.createElement('span');
+            status.className =
+             `campaign-status ${getCampaignStatusClass(campaign.status)}`;
+            status.textContent =
+                getCampaignStatusLabel(campaign.status);
+
+            const description = document.createElement('p');
+            description.textContent = campaign.ad_text || '';
+
+            const details = document.createElement('div');
+            details.className = 'campaign-details';
+
+            details.textContent =
+                `بودجه: ${formatMoney(campaign.budget || 0)} تومان | ` +
+                `کانال‌ها: ${campaign.targets_count || 0}`;
+
+           card.append(title, status, description, details);
+
+// نمایش گزارش کمپین
+if (
+    ['pending', 'approved', 'active', 'completed'].includes(campaign.status) &&
+    campaign.report
+) {
+    const report = document.createElement('div');
+    report.className = 'campaign-report';
+
+    report.innerHTML = `
+        <div class="campaign-report-title">📊 گزارش عملکرد کمپین</div>
+
+        <div class="campaign-report-grid">
+            <div class="report-item">
+                <span>بازدید</span>
+                <strong>${Number(campaign.report.views || 0).toLocaleString('fa-IR')}</strong>
+            </div>
+
+            <div class="report-item">
+                <span>کلیک</span>
+                <strong>${Number(campaign.report.clicks || 0).toLocaleString('fa-IR')}</strong>
+            </div>
+
+            <div class="report-item">
+                <span>اقدام</span>
+                <strong>${Number(campaign.report.actions || 0).toLocaleString('fa-IR')}</strong>
+            </div>
+
+            <div class="report-item">
+                <span>نرخ تبدیل</span>
+                <strong>${Number(campaign.report.cvr || 0).toLocaleString('fa-IR')}٪</strong>
+            </div>
+        </div>
+    `;
+
+    card.appendChild(report);
+}
+
+if (campaign.status === 'draft') {
+    card.classList.add('draft-editable');
+    card.style.cursor = 'pointer';
+
+    card.addEventListener('click', () => {
+        openDraftCampaign(campaign.id);
+    });
+}
+
+campaignList.appendChild(card);
+        });
+
+    } catch (error) {
+        console.error(error);
+        campaignListError.textContent = error.message;
+
+    } finally {
+        campaignListLoading.classList.add('hidden');
+    }
+}
+
+function showCampaignList(status = 'all') {
+
+    dashboard.classList.add('hidden');
+    depositPage.classList.add('hidden');
+    transactionsPage?.classList.add('hidden');
+    createCampaignPage?.classList.add('hidden');
+    channelTargetPage?.classList.add('hidden');
+
+    campaignListPage.classList.remove('hidden');
+
+    loadCampaigns(status);
+
+    window.scrollTo({
+        top: 0,
+        behavior: 'smooth'
+    });
+}
+
+
+// -------------------------------
+// رویدادهای صفحه فهرست تبلیغات
+// -------------------------------
+
+// کلیک روی کارت کل تبلیغات
+
+
+// فیلتر وضعیت کمپین‌ها
+
+
+
+// بازگشت از فهرست تبلیغات
+campaignListBackButton?.addEventListener('click', showDashboard);
+
+// منوی پایین تبلیغات
+document.getElementById('campaignNav')
+    ?.addEventListener('click', event => {
+        event.preventDefault();
+        showCampaignList('all');
+    });
+
+   // صفحه ساخت تبلیغ
+
+
+// صفحات و دکمه‌های تبلیغات
+const createCampaignPage = document.getElementById('createCampaignPage');
+const channelTargetPage = document.getElementById('channelTargetPage');
+const searchKeywordsPage = document.getElementById('searchKeywordsPage');
+const searchKeywordInput = document.getElementById('searchKeywordInput');
+const searchDestinationPage =
+    document.getElementById('searchDestinationPage');
+
+const searchDestinationBackButton =
+    document.getElementById('searchDestinationBackButton');
+
+const continueSearchDestinationButton =
+    document.getElementById('continueSearchDestinationButton');
+const addSearchKeywordButton = document.getElementById('addSearchKeywordButton');
+const searchKeywordError = document.getElementById('searchKeywordError');
+const selectedSearchKeywordsList = document.getElementById('selectedSearchKeywordsList');
+const searchKeywordsCount = document.getElementById('searchKeywordsCount');
+const noSearchKeywords = document.getElementById('noSearchKeywords');
+const continueSearchKeywordsButton = document.getElementById('continueSearchKeywordsButton');
+const continueSearchKeywordsError = document.getElementById('continueSearchKeywordsError');
+const searchKeywordsBackButton = document.getElementById('searchKeywordsBackButton');
+
+
+const searchDestinationInput =
+    document.getElementById('searchDestinationInput');
+
+const searchDestinationError =
+    document.getElementById('searchDestinationError');
+
+let selectedSearchDestinationType = null;
+let selectedSearchDestination = '';
+document.querySelectorAll('[data-search-destination-type]').forEach((button) => {
+    button.addEventListener('click', () => {
+        selectedSearchDestinationType =
+            button.dataset.searchDestinationType;
+
+        document
+            .querySelectorAll('[data-search-destination-type]')
+            .forEach((item) => {
+                item.classList.remove('selected');
+            });
+
+        button.classList.add('selected');
+
+        searchDestinationError.textContent = '';
+    });
+});
+
+function normalizeSearchDestination(value) {
+    let destination = value.trim();
+
+    if (!destination) {
+        return null;
+    }
+
+    destination = destination.replace(/\/+$/, '');
+
+    const usernameMatch = destination.match(
+        /^(?:https?:\/\/)?(?:www\.)?t\.me\/([a-zA-Z0-9_]{5,32})$/i
+    );
+
+    if (usernameMatch) {
+        return '@' + usernameMatch[1];
+    }
+
+    if (destination.startsWith('@')) {
+        destination = destination.substring(1);
+    }
+
+    if (/^[a-zA-Z0-9_]{5,32}$/.test(destination)) {
+        return '@' + destination;
+    }
+
+    return null;
+}
+let selectedSearchKeywords = [];
+function renderSelectedSearchKeywords() {
+    selectedSearchKeywordsList.innerHTML = '';
+
+    searchKeywordsCount.textContent =
+        `${formatMoney(selectedSearchKeywords.length)} از ۱۰`;
+
+    if (selectedSearchKeywords.length === 0) {
+        const empty = document.createElement('div');
+        empty.className = 'hint';
+        empty.id = 'noSearchKeywords';
+        empty.textContent = 'هنوز عبارتی اضافه نکرده‌اید.';
+        selectedSearchKeywordsList.appendChild(empty);
+        return;
+    }
+
+    selectedSearchKeywords.forEach((keyword, index) => {
+        const item = document.createElement('div');
+        item.className = 'selected-target-item';
+
+        const text = document.createElement('span');
+        text.textContent = keyword;
+
+        const removeButton = document.createElement('button');
+        removeButton.type = 'button';
+        removeButton.className = 'target-remove-btn';
+        removeButton.textContent = 'حذف';
+
+        removeButton.addEventListener('click', () => {
+            selectedSearchKeywords.splice(index, 1);
+            renderSelectedSearchKeywords();
+        });
+
+        item.appendChild(text);
+        item.appendChild(removeButton);
+
+        selectedSearchKeywordsList.appendChild(item);
+    });
+}
+
+function addSearchKeyword() {
+    searchKeywordError.textContent = '';
+
+    const keyword = searchKeywordInput.value.trim();
+
+    if (!keyword) {
+        searchKeywordError.textContent = 'عبارت جستجو را وارد کنید.';
+        return;
+    }
+
+    if (keyword.length > 255) {
+        searchKeywordError.textContent =
+            'عبارت جستجو نمی‌تواند بیشتر از ۲۵۵ کاراکتر باشد.';
+        return;
+    }
+
+    if (selectedSearchKeywords.length >= 10) {
+        searchKeywordError.textContent =
+            'حداکثر ۱۰ کلمه یا عبارت جستجو می‌توانید اضافه کنید.';
+        return;
+    }
+
+    const normalizedKeyword = keyword.toLocaleLowerCase('fa-IR');
+
+    const alreadyExists = selectedSearchKeywords.some(
+        item => item.toLocaleLowerCase('fa-IR') === normalizedKeyword
+    );
+
+    if (alreadyExists) {
+        searchKeywordError.textContent =
+            'این عبارت قبلاً اضافه شده است.';
+        return;
+    }
+
+    selectedSearchKeywords.push(keyword);
+
+    searchKeywordInput.value = '';
+    searchKeywordInput.focus();
+
+    renderSelectedSearchKeywords();
+}
+
+addSearchKeywordButton.addEventListener('click', addSearchKeyword);
+
+searchKeywordInput.addEventListener('keydown', (event) => {
+    if (event.key === 'Enter') {
+        event.preventDefault();
+        addSearchKeyword();
+    }
+});
+
+continueSearchKeywordsButton.addEventListener('click', () => {
+    continueSearchKeywordsError.textContent = '';
+
+    if (selectedSearchKeywords.length === 0) {
+        continueSearchKeywordsError.textContent =
+            'حداقل یک عبارت جستجو وارد کنید.';
+        return;
+    }
+
+    searchKeywordsPage.classList.add('hidden');
+    searchDestinationPage.classList.remove('hidden');
+
+    searchDestinationError.textContent = '';
+    searchDestinationInput.value =
+        selectedSearchDestination || '';
+
+    window.scrollTo({
+        top: 0,
+        behavior: 'smooth'
+    });
+});
+searchDestinationBackButton.addEventListener('click', () => {
+    searchDestinationPage.classList.add('hidden');
+    searchKeywordsPage.classList.remove('hidden');
+
+    window.scrollTo({
+        top: 0,
+        behavior: 'smooth'
+    });
+});
+
+searchKeywordsBackButton.addEventListener('click', () => {
+    searchKeywordsPage.classList.add('hidden');
+    createCampaignPage.classList.remove('hidden');
+
+    window.scrollTo({
+        top: 0,
+        behavior: 'smooth'
+    });
+});
+
+renderSelectedSearchKeywords();
+// نام کمپین
+const campaignTitleInput = document.getElementById('campaignTitleInput');
+const campaignTitleError = document.getElementById('campaignTitleError');
+
+let campaignTitle = '';
+let editingCampaignId = null;
+let selectedTargetType = 'channel';
+
+function validateCampaignTitle() {
+    const title = campaignTitleInput.value.trim();
+
+    campaignTitleError.textContent = '';
+
+    if (!title) {
+        campaignTitleError.textContent = 'لطفاً نام کمپین را وارد کنید.';
+        campaignTitleInput.focus();
+        return false;
+    }
+
+    if (title.length < 3) {
+        campaignTitleError.textContent = 'نام کمپین باید حداقل ۳ کاراکتر باشد.';
+        campaignTitleInput.focus();
+        return false;
+    }
+
+    if (title.length > 100) {
+        campaignTitleError.textContent = 'نام کمپین نمی‌تواند بیشتر از ۱۰۰ کاراکتر باشد.';
+        campaignTitleInput.focus();
+        return false;
+    }
+
+    campaignTitle = title;
+
+    return true;
+}
+
+const campaignBackButton = document.getElementById('campaignBackButton');
+const channelBackButton = document.getElementById('channelBackButton');
+
+const channelInput = document.getElementById('channelUsernameInput');
+const addChannelButton = document.getElementById('addChannelButton');
+const channelInputError = document.getElementById('channelInputError');
+
+const selectedChannelsList = document.getElementById('selectedChannelsList');
+const selectedChannelsCount = document.getElementById('selectedChannelsCount');
+const noSelectedChannels = document.getElementById('noSelectedChannels');
+
+const channelTargetSummary = document.getElementById('channelTargetSummary');
+const continueChannelButton = document.getElementById('continueChannelButton');
+const continueChannelError = document.getElementById('continueChannelError');
+
+// نگهداری موقت کانال‌های انتخاب‌شده
+let selectedChannels = [];
+
+// نمایش صفحه انتخاب نوع تبلیغ
+function showCreateCampaignPage() {
+    dashboard.classList.add('hidden');
+    depositPage.classList.add('hidden');
+    transactionsPage?.classList.add('hidden');
+    channelTargetPage.classList.add('hidden');
+    searchKeywordsPage.classList.add('hidden');
+    searchDestinationPage.classList.add('hidden');
+    createCampaignPage.classList.remove('hidden');
+
+    window.scrollTo({
+        top: 0,
+        behavior: 'smooth'
+    });
+}
+// باز کردن صفحه ساخت تبلیغ
+document.getElementById('createCampaignButton').addEventListener('click', () => {
+    showCreateCampaignPage();
+});
+// نمایش صفحه انتخاب کانال
+function showChannelTargetPage() {
+    createCampaignPage.classList.add('hidden');
+    channelTargetPage.classList.remove('hidden');
+
+    renderSelectedChannels();
+
+    window.scrollTo({ top: 0, behavior: 'smooth' });
+}
+
+// بازگشت از صفحه انتخاب نوع تبلیغ
+campaignBackButton.addEventListener('click', () => {
+    createCampaignPage.classList.add('hidden');
+    showDashboard();
+});
+
+// بازگشت از صفحه کانال
+channelBackButton.addEventListener('click', () => {
+    channelTargetPage.classList.add('hidden');
+    createCampaignPage.classList.remove('hidden');
+
+    window.scrollTo({ top: 0, behavior: 'smooth' });
+});
+
+
+
+// اتصال انتخاب نوع تبلیغ
+document.querySelectorAll('[data-campaign-type]').forEach((button) => {
+    button.addEventListener('click', () => {
+        if (!validateCampaignTitle()) return;
+
+        const campaignType = button.dataset.campaignType;
+
+        if (campaignType === 'channel' || campaignType === 'bot') {
+            selectedTargetType = campaignType;
+            showChannelTargetPage();
+            return;
+        }
+
+        if (campaignType === 'search') {
+            selectedTargetType = 'search';
+
+            createCampaignPage.classList.add('hidden');
+            channelTargetPage.classList.add('hidden');
+            searchKeywordsPage.classList.remove('hidden');
+
+            selectedSearchKeywords = [];
+            selectedSearchDestinationType = null;
+selectedSearchDestination = '';
+
+searchDestinationInput.value = '';
+searchDestinationError.textContent = '';
+
+document
+    .querySelectorAll('[data-search-destination-type]')
+    .forEach((item) => {
+        item.classList.remove('selected');
+    });
+            renderSelectedSearchKeywords();
+
+            searchKeywordInput.value = '';
+            searchKeywordError.textContent = '';
+            continueSearchKeywordsError.textContent = '';
+
+            window.scrollTo({
+                top: 0,
+                behavior: 'smooth'
+            });
+
+            searchKeywordInput.focus();
+            return;
+        }
+    });
+});
+
+// اعتبارسنجی آیدی کانال
+function normalizeChannelUsername(value) {
+    let username = value.trim();
+
+    if (username.startsWith('@')) {
+        username = username.substring(1);
+    }
+
+    if (!/^[a-zA-Z0-9_]{5,32}$/.test(username)) {
+        return null;
+    }
+
+    return '@' + username;
+}
+
+// نمایش خطا
+function showChannelError(message) {
+    channelInputError.textContent = message;
+}
+
+// افزودن کانال
+function addChannel() {
+    const normalized = normalizeChannelUsername(channelInput.value);
+
+    channelInputError.textContent = '';
+
+    if (!normalized) {
+        showChannelError('آیدی کانال معتبر نیست. حداقل ۵ و حداکثر ۳۲ کاراکتر وارد کنید.');
+        return;
+    }
+
+    const exists = selectedChannels.some(
+        channel => channel.toLowerCase() === normalized.toLowerCase()
+    );
+
+    if (exists) {
+        showChannelError('این کانال قبلاً اضافه شده است.');
+        return;
+    }
+
+    selectedChannels.push(normalized);
+
+    channelInput.value = '';
+
+    renderSelectedChannels();
+}
+
+// رسم لیست کانال‌ها
+function renderSelectedChannels() {
+    selectedChannelsList.innerHTML = '';
+
+    noSelectedChannels.classList.toggle(
+        'hidden',
+        selectedChannels.length > 0
+    );
+
+    selectedChannels.forEach((channel, index) => {
+        const item = document.createElement('div');
+        item.className = 'target-item';
+
+        const name = document.createElement('strong');
+        name.className = 'target-item-name';
+        name.textContent = channel;
+
+        const removeButton = document.createElement('button');
+        removeButton.type = 'button';
+        removeButton.className = 'target-remove-btn';
+        removeButton.textContent = 'حذف';
+
+        removeButton.addEventListener('click', () => {
+            selectedChannels.splice(index, 1);
+            renderSelectedChannels();
+        });
+
+        item.appendChild(name);
+        item.appendChild(removeButton);
+
+        selectedChannelsList.appendChild(item);
+    });
+
+    const count = formatMoney(selectedChannels.length);
+
+    selectedChannelsCount.textContent = count + ' کانال';
+    channelTargetSummary.textContent =
+        'تعداد کانال‌های انتخاب‌شده: ' + count;
+}
+
+// رویداد افزودن کانال
+addChannelButton.addEventListener('click', addChannel);
+
+channelInput.addEventListener('keydown', (event) => {
+    if (event.key === 'Enter') {
+        event.preventDefault();
+        addChannel();
+    }
+});
+
+// ادامه
+// ادامه از هدف‌گذاری کانال به صفحه متن تبلیغ
+const adContentPage = document.getElementById('adContentPage');
+const adContentBackButton = document.getElementById('adContentBackButton');
+
+const adTextInput = document.getElementById('adTextInput');
+const adTextCounter = document.getElementById('adTextCounter');
+const adTextError = document.getElementById('adTextError');
+
+const adSelectedChannelsCount =
+    document.getElementById('adSelectedChannelsCount');
+
+const continueAdContentButton =
+    document.getElementById('continueAdContentButton');
+
+const continueAdContentError =
+    document.getElementById('continueAdContentError');
+
+
+// باز کردن صفحه متن تبلیغ
+function showAdContentPage() {
+    channelTargetPage.classList.add('hidden');
+    searchKeywordsPage.classList.add('hidden');
+    adContentPage.classList.remove('hidden');
+
+    if (selectedTargetType === 'search') {
+        adSelectedChannelsCount.textContent =
+            formatMoney(selectedSearchKeywords.length);
+    } else {
+        adSelectedChannelsCount.textContent =
+            formatMoney(selectedChannels.length);
+    }
+
+    adTextInput.focus();
+
+    window.scrollTo({
+        top: 0,
+        behavior: 'smooth'
+    });
+}
+
+
+// بازگشت به هدف‌گذاری کانال
+adContentBackButton.addEventListener('click', () => {
+    adContentPage.classList.add('hidden');
+
+    if (selectedTargetType === 'search') {
+        searchKeywordsPage.classList.remove('hidden');
+    } else {
+        channelTargetPage.classList.remove('hidden');
+    }
+
+    window.scrollTo({
+        top: 0,
+        behavior: 'smooth'
+    });
+});
+
+// شمارش کاراکترهای متن تبلیغ
+adTextInput.addEventListener('input', () => {
+    const length = adTextInput.value.length;
+
+    adTextCounter.textContent =
+        formatMoney(length) + ' / ۱۶۰';
+
+    adTextError.textContent = '';
+    continueAdContentError.textContent = '';
+});
+
+
+// ادامه از صفحه کانال
+continueChannelButton.addEventListener('click', () => {
+    continueChannelError.textContent = '';
+
+    if (selectedChannels.length === 0) {
+        continueChannelError.textContent =
+            'حداقل یک کانال برای ادامه انتخاب کنید.';
+        return;
+    }
+
+    showAdContentPage();
+});
+
+
+// ادامه از صفحه متن تبلیغ
+// عناصر صفحه تصویر و لینک تبلیغ
+const adDetailsPage = document.getElementById('adDetailsPage');
+const adDetailsBackButton = document.getElementById('adDetailsBackButton');
+const adPreviewPage =
+    document.getElementById('adPreviewPage');
+
+const adPreviewBackButton =
+    document.getElementById('adPreviewBackButton');
+    // صفحه بودجه کمپین
+const campaignBudgetPage =
+    document.getElementById('campaignBudgetPage');
+
+const campaignBudgetBackButton =
+    document.getElementById('campaignBudgetBackButton');
+
+const campaignAvailableBalance =
+    document.getElementById('campaignAvailableBalance');
+
+const campaignBudgetInput =
+    document.getElementById('campaignBudgetInput');
+
+const campaignBudgetError =
+    document.getElementById('campaignBudgetError');
+
+const confirmCampaignBudgetButton =
+    document.getElementById('confirmCampaignBudgetButton');
+
+const publishAdButton =
+    document.getElementById('publishAdButton');
+    let campaignIdForPublishing = null;
+    
+// پیش‌نمایش اختصاصی تبلیغات جستجو
+continueSearchDestinationButton.addEventListener('click', () => {
+
+    searchDestinationError.textContent = '';
+
+    if (selectedSearchKeywords.length === 0) {
+        searchDestinationError.textContent =
+            'حداقل یک عبارت جستجو وارد کنید.';
+        return;
+    }
+
+    if (!selectedSearchDestinationType) {
+        searchDestinationError.textContent =
+            'نوع مقصد را انتخاب کنید.';
+        return;
+    }
+
+    const normalizedDestination =
+        normalizeSearchDestination(searchDestinationInput.value);
+
+    if (!normalizedDestination) {
+        searchDestinationError.textContent =
+            'آیدی عمومی کانال یا ربات معتبر نیست.';
+        return;
+    }
+
+    selectedSearchDestination = normalizedDestination;
+
+    // عناصر پیش‌نمایش
+    const previewTextSection =
+        document.getElementById('previewTextSection');
+
+    const previewTargetsTitle =
+        document.getElementById('previewTargetsTitle');
+
+    const previewDestinationSection =
+        document.getElementById('previewDestinationSection');
+
+    const previewImageSection =
+        document.getElementById('previewImageSection');
+
+    const previewChannels =
+        document.getElementById('previewChannels');
+
+    const previewAdImage =
+        document.getElementById('previewAdImage');
+
+    // مخفی کردن بخش‌های مخصوص تبلیغات کانال و ربات
+    previewTextSection.classList.add('hidden');
+    previewImageSection.classList.add('hidden');
+    previewDestinationSection.classList.add('hidden');
+
+    previewAdImage.removeAttribute('src');
+
+    // عنوان بخش هدف‌گذاری
+    previewTargetsTitle.textContent =
+        'عبارت‌های جستجو و مقصد';
+
+    previewChannels.innerHTML = '';
+
+    // عنوان عبارت‌های جستجو
+    const keywordsTitle = document.createElement('strong');
+    keywordsTitle.textContent = 'عبارت‌های جستجو';
+
+    previewChannels.appendChild(keywordsTitle);
+
+    // نمایش کلمات کلیدی
+    selectedSearchKeywords.forEach((keyword) => {
+
+        const item = document.createElement('div');
+
+        item.className = 'preview-item';
+        item.textContent = '• ' + keyword;
+
+        previewChannels.appendChild(item);
+    });
+
+    // عنوان مقصد
+    const destinationTitle = document.createElement('strong');
+
+    destinationTitle.textContent = 'مقصد تبلیغ';
+
+    destinationTitle.style.display = 'block';
+    destinationTitle.style.marginTop = '15px';
+
+    previewChannels.appendChild(destinationTitle);
+
+    // نمایش نوع و آیدی مقصد
+    const destinationItem = document.createElement('div');
+
+    destinationItem.className = 'preview-item';
+
+    destinationItem.textContent =
+        (selectedSearchDestinationType === 'channel'
+            ? 'کانال: '
+            : 'ربات: ') + selectedSearchDestination;
+
+    previewChannels.appendChild(destinationItem);
+
+    // تغییر عنوان دکمه بازگشت
+    adPreviewBackButton.textContent =
+        '→ بازگشت به انتخاب مقصد';
+
+    // جابه‌جایی صفحات
+    searchDestinationPage.classList.add('hidden');
+    adPreviewPage.classList.remove('hidden');
+
+    window.scrollTo({
+        top: 0,
+        behavior: 'smooth'
+    });
+
+});
+
+    
+adPreviewBackButton.addEventListener('click', () => {
+
+    adPreviewPage.classList.add('hidden');
+
+    if (selectedTargetType === 'search') {
+
+        searchDestinationPage.classList.remove('hidden');
+
+        adPreviewBackButton.textContent =
+            '→ بازگشت';
+
+    } else {
+
+        adDetailsPage.classList.remove('hidden');
+
+    }
+
+    window.scrollTo({
+        top: 0,
+        behavior: 'smooth'
+    });
+
+});
+// رفتن از پیش‌نمایش به صفحه بودجه
+
+publishAdButton.addEventListener('click', async () => {
+
+    adPreviewError.textContent = '';
+    campaignBudgetError.textContent = '';
+
+    publishAdButton.disabled = true;
+    publishAdButton.textContent = 'در حال ثبت پیش‌نویس...';
+
+    try {
+        const formData = new FormData();
+
+       formData.append('init_data', initData);
+formData.append('title', campaignTitleInput.value.trim());
+formData.append('target_type', selectedTargetType);
+
+// هدف‌گذاری کمپین
+if (selectedTargetType === 'search') {
+
+    // عبارت‌های جستجو
+    selectedSearchKeywords.forEach((keyword) => {
+        formData.append('keywords[]', keyword);
+    });
+
+    // نوع مقصد جستجو
+    formData.append(
+        'destination_type',
+        selectedSearchDestinationType
+    );
+
+    // کانال یا ربات مقصد
+    formData.append(
+        'targets[]',
+        selectedSearchDestination
+    );
+
+} else {
+
+    // متن و لینک تبلیغ عادی
+    formData.append('ad_text', adTextInput.value.trim());
+
+    formData.append(
+        'destination_url',
+        adDestinationInput.value.trim()
+    );
+
+    // کانال / ربات عادی
+    selectedChannels.forEach((channel) => {
+        formData.append('targets[]', channel);
+    });
+
+    // تصویر تبلیغ عادی
+    if (adImageInput.files[0]) {
+        formData.append('image', adImageInput.files[0]);
+    }
+}
+
+        let endpoint =
+            '/api/telegram/mini-app/campaigns';
+
+        if (editingCampaignId !== null) {
+            formData.append(
+                'campaign_id',
+                editingCampaignId
+            );
+
+            endpoint =
+                '/api/telegram/mini-app/campaigns/update';
+        }
+
+        const response = await fetch(endpoint, {
+            method: 'POST',
+            body: formData
+        });
+
+        const result = await response.json();
+
+        if (!response.ok || !result.success) {
+            throw new Error(
+                result.message || 'ثبت پیش‌نویس ناموفق بود.'
+            );
+        }
+
+        campaignIdForPublishing =
+            result.campaign.id;
+
+        campaignBudgetInput.value = '';
+
+        campaignAvailableBalance.textContent =
+            formatMoney(availableWalletBalance);
+
+        adPreviewPage.classList.add('hidden');
+        campaignBudgetPage.classList.remove('hidden');
+
+        window.scrollTo({
+            top: 0,
+            behavior: 'smooth'
+        });
+
+    } catch (error) {
+
+        adPreviewError.textContent =
+            error.message || 'خطا در ثبت پیش‌نویس';
+
+    } finally {
+
+        publishAdButton.disabled = false;
+        publishAdButton.textContent =
+            'ادامه برای انتشار';
+
+    }
+
+});
+
+
+
+
+// بازگشت از صفحه بودجه به پیش‌نمایش
+campaignBudgetBackButton.addEventListener('click', () => {
+
+    campaignBudgetPage.classList.add('hidden');
+    adPreviewPage.classList.remove('hidden');
+
+    campaignBudgetError.textContent = '';
+
+    window.scrollTo({
+        top: 0,
+        behavior: 'smooth'
+    });
+
+});
+
+
+const adImageInput = document.getElementById('adImageInput');
+
+
+// تأیید بودجه و ثبت کمپین
+confirmCampaignBudgetButton.addEventListener('click', async () => {
+
+    campaignBudgetError.textContent = '';
+
+    const budget =
+        Number(campaignBudgetInput.value);
+
+    if (!Number.isSafeInteger(budget) || budget < 500000) {
+        campaignBudgetError.textContent =
+            'حداقل بودجه کمپین ۵۰۰ هزار تومان است.';
+        return;
+    }
+
+    if (!campaignIdForPublishing) {
+        campaignBudgetError.textContent =
+            'شناسه کمپین معتبر نیست. دوباره از پیش‌نمایش اقدام کنید.';
+        return;
+    }
+
+    if (budget > availableWalletBalance) {
+        campaignBudgetError.textContent =
+            'موجودی قابل استفاده کیف پول کافی نیست.';
+        return;
+    }
+
+    confirmCampaignBudgetButton.disabled = true;
+    confirmCampaignBudgetButton.textContent =
+        'در حال ثبت کمپین...';
+
+    try {
+
+        const response = await fetch(
+            '/api/telegram/mini-app/campaigns/publish',
+            {
+                method: 'POST',
+                headers: {
+                    'Content-Type': 'application/json',
+                    'Accept': 'application/json'
+                },
+                body: JSON.stringify({
+                    init_data: initData,
+                    campaign_id: campaignIdForPublishing,
+                    budget: budget
+                })
+            }
+        );
+
+        const result = await response.json();
+
+        if (!response.ok || !result.success) {
+            throw new Error(
+                result.message || 'ثبت کمپین ناموفق بود.'
+            );
+        }
+
+        // به‌روزرسانی اطلاعات کیف پول از سرور
+        campaignIdForPublishing = null;
+        editingCampaignId = null;
+
+        campaignBudgetPage.classList.add('hidden');
+
+        await authenticate();
+
+        tg.showAlert(
+            result.message ||
+                'کمپین با موفقیت ثبت و برای بررسی ارسال شد.',
+            () => {
+                showDashboard();
+            }
+        );
+
+    } catch (error) {
+
+        campaignBudgetError.textContent =
+            error.message || 'خطا در ثبت کمپین';
+
+    } finally {
+
+        confirmCampaignBudgetButton.disabled = false;
+        confirmCampaignBudgetButton.textContent =
+            'تأیید بودجه و ثبت کمپین';
+
+    }
+
+});
+const adImagePreviewBox = document.getElementById('adImagePreviewBox');
+const adImagePreview = document.getElementById('adImagePreview');
+const removeAdImageButton = document.getElementById('removeAdImageButton');
+
+const adDestinationInput =
+    document.getElementById('adDestinationInput');
+
+// const adButtonText =
+//     document.getElementById('adButtonText');
+
+const adDetailsError =
+    document.getElementById('adDetailsError');
+
+const continueAdDetailsButton =
+    document.getElementById('continueAdDetailsButton');
+
+
+// ادامه از صفحه متن تبلیغ
+continueAdContentButton.addEventListener('click', () => {
+
+    continueAdContentError.textContent = '';
+    adTextError.textContent = '';
+
+    const text = adTextInput.value.trim();
+
+    if (!text) {
+        adTextError.textContent =
+            'متن تبلیغ را وارد کنید.';
+        return;
+    }
+
+    if (text.length > 160) {
+        adTextError.textContent =
+            'متن تبلیغ نمی‌تواند بیشتر از ۱۶۰ کاراکتر باشد.';
+        return;
+    }
+
+
+
+    // رفتن به صفحه تصویر و لینک
+    adContentPage.classList.add('hidden');
+    adDetailsPage.classList.remove('hidden');
+
+    window.scrollTo({
+        top: 0,
+        behavior: 'smooth'
+    });
+});
+
+
+// بازگشت به صفحه متن تبلیغ
+adDetailsBackButton.addEventListener('click', () => {
+
+    adDetailsPage.classList.add('hidden');
+    adContentPage.classList.remove('hidden');
+
+    window.scrollTo({
+        top: 0,
+        behavior: 'smooth'
+    });
+});
+
+
+// پیش‌نمایش تصویر
+adImageInput.addEventListener('change', () => {
+
+    adDetailsError.textContent = '';
+
+    const file = adImageInput.files[0];
+
+    if (!file) {
+        adImagePreviewBox.classList.add('hidden');
+        adImagePreview.removeAttribute('src');
+        return;
+    }
+
+    if (!file.type.startsWith('image/')) {
+        adDetailsError.textContent =
+            'فایل انتخاب‌شده باید تصویر باشد.';
+
+        adImageInput.value = '';
+        adImagePreviewBox.classList.add('hidden');
+
+        return;
+    }
+
+    const reader = new FileReader();
+
+    reader.onload = (event) => {
+        adImagePreview.src = event.target.result;
+        adImagePreviewBox.classList.remove('hidden');
+    };
+
+    reader.readAsDataURL(file);
+});
+
+
+// حذف تصویر
+removeAdImageButton.addEventListener('click', () => {
+
+    adImageInput.value = '';
+    adImagePreview.removeAttribute('src');
+    adImagePreviewBox.classList.add('hidden');
+});
+
+
+// ادامه و رفتن به پیش‌نمایش
+continueAdDetailsButton.addEventListener('click', () => {
+
+    adDetailsError.textContent = '';
+    
+
+    const destination = adDestinationInput.value.trim();
+
+    if (!destination) {
+        adDetailsError.textContent =
+            'لینک مقصد تبلیغ را وارد کنید.';
+        return;
+    }
+
+      const isTelegramUsername = /^@[a-zA-Z0-9_]{5,32}$/.test(destination);
+
+      const isValidUrl = (() => {
+          try {
+              const url = new URL(destination);
+
+              return (
+                  (url.protocol === 'http:' || url.protocol === 'https:') &&
+                  !!url.hostname &&
+                  url.hostname.includes('.')
+              );
+          } catch (error) {
+              return false;
+          }
+      })();
+
+      if (!isTelegramUsername && !isValidUrl) {
+          adDetailsError.textContent =
+              'آیدی تلگرام مثل @mychannel یا لینک معتبر با https:// وارد کنید.';
+          return;
+      }
+
+
+    // اعتبارسنجی مقصد اختصاصی تبلیغات جستجو
+
+    // عناصر پیش‌نمایش
+    const previewAdText =
+        document.getElementById('previewAdText');
+
+    const previewChannels =
+        document.getElementById('previewChannels');
+
+    const previewDestination =
+        document.getElementById('previewDestination');
+
+    const previewImageSection =
+        document.getElementById('previewImageSection');
+
+    const previewAdImage =
+        document.getElementById('previewAdImage');
+
+
+    // متن تبلیغ
+    previewAdText.textContent =
+        adTextInput.value.trim();
+
+
+    // اطلاعات هدف‌گذاری
+    previewChannels.innerHTML = '';
+
+    if (selectedTargetType === 'search') {
+
+        const keywordsTitle =
+            document.createElement('div');
+
+        keywordsTitle.textContent =
+            'عبارت‌های جستجو';
+
+        keywordsTitle.style.fontWeight = '600';
+        keywordsTitle.style.marginBottom = '8px';
+
+        previewChannels.appendChild(keywordsTitle);
+
+        selectedSearchKeywords.forEach((keyword) => {
+
+            const item =
+                document.createElement('div');
+
+            item.textContent = `• ${keyword}`;
+            item.style.marginBottom = '6px';
+
+            previewChannels.appendChild(item);
+        });
+
+
+        const destinationTitle =
+            document.createElement('div');
+
+        destinationTitle.textContent =
+            'مقصد تبلیغ';
+
+        destinationTitle.style.fontWeight = '600';
+        destinationTitle.style.marginTop = '14px';
+        destinationTitle.style.marginBottom = '8px';
+
+        previewChannels.appendChild(destinationTitle);
+
+
+        const destinationItem =
+            document.createElement('div');
+
+        destinationItem.textContent =
+            `${selectedSearchDestinationType === 'channel' ? 'کانال' : 'ربات'}: ${selectedSearchDestination}`;
+
+        destinationItem.style.marginBottom = '6px';
+
+        previewChannels.appendChild(destinationItem);
+
+    } else {
+
+        selectedChannels.forEach((channel) => {
+
+            const item =
+                document.createElement('div');
+
+            item.textContent = channel;
+            item.style.marginBottom = '6px';
+
+            previewChannels.appendChild(item);
+        });
+    }
+
+
+    // لینک مقصد تبلیغ
+    previewDestination.textContent =
+        destination;
+
+
+    // تصویر
+    const imageFile =
+        adImageInput.files[0];
+
+    if (imageFile) {
+
+        const reader = new FileReader();
+
+        reader.onload = (event) => {
+
+            previewAdImage.src =
+                event.target.result;
+
+            previewImageSection.classList.remove('hidden');
+        };
+
+        reader.readAsDataURL(imageFile);
+
+    } else {
+
+        previewAdImage.removeAttribute('src');
+
+        previewImageSection.classList.add('hidden');
+    }
+
+
+    // رفتن به صفحه پیش‌نمایش
+    adDetailsPage.classList.add('hidden');
+
+    adPreviewPage.classList.remove('hidden');
+
+    window.scrollTo({
+        top: 0,
+        behavior: 'smooth'
+    });
+
+});
+// ذخیره پیش‌نویس تبلیغ
+const saveAdDraftButton =
+    document.getElementById('saveAdDraftButton');
+
+const adPreviewError =
+    document.getElementById('adPreviewError');
+
+
+
+saveAdDraftButton.addEventListener('click', async () => {
+
+    adPreviewError.textContent = '';
+
+    saveAdDraftButton.disabled = true;
+    saveAdDraftButton.textContent = 'در حال ذخیره...';
+
+    try {
+
+        const formData = new FormData();
+
+        formData.append('init_data', initData);
+        formData.append('target_type', selectedTargetType);
+
+        formData.append(
+            'title',
+            campaignTitleInput.value.trim()
+        );
+
+        // اطلاعات اختصاصی تبلیغات جستجو
+        if (selectedTargetType === 'search') {
+
+            selectedSearchKeywords.forEach((keyword) => {
+                formData.append('keywords[]', keyword);
+            });
+
+            formData.append(
+                'destination_type',
+                selectedSearchDestinationType
+            );
+
+            formData.append(
+                'targets[]',
+                selectedSearchDestination
+            );
+
+        } else {
+
+            // اطلاعات تبلیغات کانال و ربات
+            formData.append(
+                'ad_text',
+                adTextInput.value.trim()
+            );
+
+            formData.append(
+                'destination_url',
+                adDestinationInput.value.trim()
+            );
+
+            selectedChannels.forEach((channel) => {
+                formData.append('targets[]', channel);
+            });
+
+            // تصویر فقط برای Channel و Bot
+            if (adImageInput.files[0]) {
+                formData.append(
+                    'image',
+                    adImageInput.files[0]
+                );
+            }
+        }
+
+        let endpoint =
+            '/api/telegram/mini-app/campaigns';
+
+        if (editingCampaignId !== null) {
+
+            formData.append(
+                'campaign_id',
+                editingCampaignId
+            );
+
+            endpoint =
+                '/api/telegram/mini-app/campaigns/update';
+        }
+
+        const response = await fetch(endpoint, {
+            method: 'POST',
+            body: formData
+        });
+
+        const result = await response.json();
+
+        if (!response.ok || !result.success) {
+            throw new Error(
+                result.message ||
+                'ذخیره پیش‌نویس ناموفق بود.'
+            );
+        }
+
+        editingCampaignId = null;
+        campaignIdForPublishing = null;
+
+        tg.showAlert(
+            'پیش‌نویس تبلیغ با موفقیت ذخیره شد.',
+            () => {
+                adPreviewPage.classList.add('hidden');
+                showDashboard();
+            }
+        );
+
+    } catch (error) {
+
+        adPreviewError.textContent =
+            error.message ||
+            'خطا در ذخیره تبلیغ';
+
+    } finally {
+
+        saveAdDraftButton.disabled = false;
+        saveAdDraftButton.textContent =
+            'ذخیره پیش‌نویس';
+    }
+
+});
+
+// باز کردن و ویرایش پیش‌نویس کمپین
+async function openDraftCampaign(campaignId) {
+
+    campaignListError.textContent = '';
+
+    try {
+
+        const response = await fetch(
+            '/api/telegram/mini-app/campaigns/show',
+            {
+                method: 'POST',
+                headers: {
+                    'Content-Type': 'application/json',
+                    'Accept': 'application/json'
+                },
+                body: JSON.stringify({
+                    init_data: initData,
+                    campaign_id: campaignId
+                })
+            }
+        );
+
+        const data = await response.json();
+
+        if (!response.ok || !data.success) {
+            throw new Error(
+                data.message ||
+                'دریافت اطلاعات پیش‌نویس ناموفق بود.'
+            );
+        }
+
+        const campaign = data.campaign;
+
+        editingCampaignId = campaign.id;
+        campaignIdForPublishing = null;
+
+        selectedTargetType =
+            campaign.target_type || 'channel';
+
+
+        // اطلاعات عنوان کمپین
+        campaignTitle =
+            campaign.title || '';
+
+        campaignTitleInput.value =
+            campaignTitle;
+
+        campaignTitleError.textContent = '';
+
+
+        // ریست اطلاعات هدف‌گذاری
+        selectedChannels = [];
+
+        selectedSearchKeywords = [];
+
+        selectedSearchDestinationType = null;
+
+        selectedSearchDestination = '';
+
+
+        // هدف‌گذاری کمپین
+        if (selectedTargetType === 'search') {
+
+            // عبارت‌های جستجو
+            selectedSearchKeywords =
+                Array.isArray(campaign.keywords)
+                    ? [...campaign.keywords]
+                    : [];
+
+            // مقصد Search
+            selectedSearchDestinationType =
+                campaign.destination_type || null;
+
+            selectedSearchDestination =
+                Array.isArray(campaign.targets) &&
+                campaign.targets.length > 0
+                    ? campaign.targets[0]
+                    : '';
+
+            renderSelectedSearchKeywords();
+
+            searchKeywordInput.value = '';
+            searchKeywordError.textContent = '';
+            continueSearchKeywordsError.textContent = '';
+
+            searchDestinationInput.value =
+                selectedSearchDestination;
+
+            searchDestinationError.textContent = '';
+
+            // انتخاب بصری نوع مقصد
+            document
+                .querySelectorAll('[data-search-destination-type]')
+                .forEach((button) => {
+
+                    button.classList.remove('selected');
+
+                    if (
+                        button.dataset.searchDestinationType ===
+                        selectedSearchDestinationType
+                    ) {
+                        button.classList.add('selected');
+                    }
+
+                });
+
+        } else {
+
+            // کانال / ربات عادی
+            selectedChannels =
+                Array.isArray(campaign.targets)
+                    ? [...campaign.targets]
+                    : [];
+
+            channelInput.value = '';
+            channelInputError.textContent = '';
+            continueChannelError.textContent = '';
+
+            renderSelectedChannels();
+        }
+
+
+        // متن تبلیغ
+        adTextInput.value =
+            campaign.ad_text || '';
+
+        adTextCounter.textContent =
+            formatMoney(adTextInput.value.length) +
+            ' / ۱۶۰';
+
+        adTextError.textContent = '';
+        continueAdContentError.textContent = '';
+
+
+        // لینک مقصد
+        adDestinationInput.value =
+            campaign.destination_url || '';
+
+        adDetailsError.textContent = '';
+        adPreviewError.textContent = '';
+        campaignBudgetError.textContent = '';
+
+
+        // تصویر قبلی کمپین
+        adImageInput.value = '';
+
+        if (campaign.image_url) {
+
+            adImagePreview.src =
+                campaign.image_url;
+
+            adImagePreviewBox.classList.remove('hidden');
+
+        } else {
+
+            adImagePreview.removeAttribute('src');
+
+            adImagePreviewBox.classList.add('hidden');
+
+        }
+
+
+        // بستن صفحات دیگر
+        dashboard.classList.add('hidden');
+        depositPage.classList.add('hidden');
+        transactionsPage?.classList.add('hidden');
+        campaignListPage.classList.add('hidden');
+        createCampaignPage.classList.add('hidden');
+        searchKeywordsPage.classList.add('hidden');
+        searchDestinationPage.classList.add('hidden');
+        channelTargetPage.classList.add('hidden');
+        adContentPage.classList.add('hidden');
+        adDetailsPage.classList.add('hidden');
+        adPreviewPage.classList.add('hidden');
+        campaignBudgetPage.classList.add('hidden');
+
+
+        // تعیین صفحه شروع ویرایش
+        if (selectedTargetType === 'search') {
+
+            searchKeywordsPage.classList.remove('hidden');
+
+            renderSelectedSearchKeywords();
+
+            searchKeywordInput.focus();
+
+        } else {
+
+            channelTargetPage.classList.remove('hidden');
+
+        }
+
+
+        window.scrollTo({
+            top: 0,
+            behavior: 'smooth'
+        });
+
+    } catch (error) {
+
+        campaignListError.textContent =
+            error.message ||
+            'خطا در دریافت پیش‌نویس';
+
+    }
+}
+// نمایش اولیه
+renderSelectedChannels();
+
+
+    // شروع برنامه
+    authenticate();
+
+</script>
+
+
+</body>
+</html>

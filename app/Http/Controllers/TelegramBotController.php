@@ -1,0 +1,1564 @@
+<?php
+
+namespace App\Http\Controllers;
+
+use App\Models\TelegramUser;
+use App\Models\DepositRequest;
+use App\Models\Wallet;
+use App\Models\AdCampaign;
+use App\Models\AdCampaignReport;
+use App\Models\WalletTransaction;
+use App\Services\TelegramService;
+use Illuminate\Http\JsonResponse;
+use Illuminate\Http\Request;
+use Illuminate\Support\Carbon;
+use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Log;
+use Illuminate\Support\Facades\Cache;
+use Throwable;
+
+class TelegramBotController extends Controller
+{
+    public function webhook(Request $request): JsonResponse
+    {
+        $secret = config('services.telegram.webhook_secret');
+
+        if (
+            $secret &&
+            $request->header('X-Telegram-Bot-Api-Secret-Token') !== $secret
+        ) {
+            return response()->json([
+                'message' => 'Unauthorized',
+            ], 401);
+        }
+
+        $update = $request->all();
+
+        Log::info('Telegram update received', [
+            'update_id' => $update['update_id'] ?? null,
+        ]);
+
+        $telegramService = app(TelegramService::class);
+
+       // پردازش کلیک دکمه‌های مدیر
+
+        // پردازش کلیک دکمه‌های مدیر
+        if (isset($update['callback_query'])) {
+            $callbackData = $update['callback_query']['data'] ?? '';
+
+            if (str_starts_with($callbackData, 'campaign_')) {
+                $this->handleCampaignCallback(
+                    $update['callback_query'],
+                    $telegramService
+                );
+            } elseif (str_starts_with($callbackData, 'deposit_')) {
+                $this->handleDepositCallback(
+                    $update['callback_query'],
+                    $telegramService
+                );
+            } elseif (str_starts_with($callbackData, 'admin_users_')) {
+                $this->handleAdminUsersCallback(
+                    $update['callback_query'],
+                    $telegramService
+                );
+            }
+
+            return response()->json(['ok' => true]);
+        }
+
+
+        $message = $update['message'] ?? null;
+
+        if (!$message) {
+            return response()->json(['ok' => true]);
+        }
+
+        $chatId = $message['chat']['id'] ?? null;
+        $from = $message['from'] ?? [];
+
+        if (!$chatId || empty($from['id'])) {
+            return response()->json(['ok' => true]);
+        }
+
+        $telegramId = (int) $from['id'];
+
+        // لینک اختصاصی درخواست شارژ
+        if (isset($message['text'])) {
+            $text = trim($message['text']);
+
+            if (preg_match('/^\/start\s+deposit_([A-Za-z0-9_-]+)$/', $text, $matches)) {
+                $trackingCode = $matches[1];
+
+                $user = TelegramUser::where('telegram_id', $telegramId)->first();
+
+                if (!$user) {
+                    $telegramService->sendMessage(
+                        $chatId,
+                        "❌ ابتدا باید شماره موبایل خود را تأیید کنید.\n\n/start را ارسال کنید."
+                    );
+
+                    return response()->json(['ok' => true]);
+                }
+
+                $deposit = DepositRequest::where('tracking_code', $trackingCode)
+                    ->where('telegram_user_id', $user->id)
+                    ->first();
+
+                if (!$deposit) {
+                    $telegramService->sendMessage(
+                        $chatId,
+                        "❌ درخواست شارژ معتبر نیست یا متعلق به حساب شما نیست."
+                    );
+
+                    return response()->json(['ok' => true]);
+                }
+
+                if ($deposit->status === 'pending') {
+                    $deposit->update([
+                        'status' => 'awaiting_receipt',
+                    ]);
+                } elseif ($deposit->status !== 'awaiting_receipt') {
+                    $telegramService->sendMessage(
+                        $chatId,
+                        "این درخواست قبلاً تعیین تکلیف شده یا امکان ارسال رسید برای آن وجود ندارد."
+                    );
+
+                    return response()->json(['ok' => true]);
+                }
+
+                $telegramService->sendMessage(
+                    $chatId,
+                    "✅ درخواست شارژ شما شناسایی شد.\n\n"
+                    . "کد رهگیری: {$deposit->tracking_code}\n"
+                    . "مبلغ: " . number_format($deposit->amount) . " تومان\n\n"
+                    . "لطفاً تصویر رسید پرداخت را همین‌جا ارسال کنید."
+                );
+
+                return response()->json(['ok' => true]);
+            }
+        }
+
+        // دریافت تصویر رسید
+        if (!empty($message['photo'])) {
+            $user = TelegramUser::where('telegram_id', $telegramId)->first();
+
+            if (!$user) {
+                $telegramService->sendMessage(
+                    $chatId,
+                    "❌ حساب کاربری شما شناسایی نشد. ابتدا /start را ارسال کنید."
+                );
+
+                return response()->json(['ok' => true]);
+            }
+
+            $deposit = DepositRequest::where('telegram_user_id', $user->id)
+                ->where('status', 'awaiting_receipt')
+                ->latest('id')
+                ->first();
+
+            if (!$deposit) {
+                $alreadySubmitted = DepositRequest::where('telegram_user_id', $user->id)
+                    ->where('status', 'submitted')
+                    ->latest('id')
+                    ->first();
+
+                if ($alreadySubmitted) {
+                    $telegramService->sendMessage(
+                        $chatId,
+                        "✅ رسید درخواست شارژ شما قبلاً دریافت شده است.\n\nنیازی به ارسال مجدد نیست."
+                    );
+                } else {
+                    $telegramService->sendMessage(
+                        $chatId,
+                        "❌ درخواست شارژ فعالی برای دریافت رسید پیدا نشد."
+                    );
+                }
+
+                return response()->json(['ok' => true]);
+            }
+
+            $photos = $message['photo'];
+            $photo = end($photos);
+
+            $fileId = $photo['file_id'] ?? null;
+            $messageId = $message['message_id'] ?? null;
+
+            if (!$fileId || !$messageId) {
+                $telegramService->sendMessage(
+                    $chatId,
+                    "❌ دریافت تصویر با مشکل مواجه شد. لطفاً دوباره ارسال کنید."
+                );
+
+                return response()->json(['ok' => true]);
+            }
+
+            $adminId = config('services.telegram.admin_id');
+
+            if (!$adminId) {
+                Log::error('Telegram admin ID is not configured.');
+
+                $telegramService->sendMessage(
+                    $chatId,
+                    "❌ سامانه در حال حاضر امکان ثبت رسید را ندارد. لطفاً کمی بعد تلاش کنید."
+                );
+
+                return response()->json(['ok' => true]);
+            }
+
+            $caption = "💳 درخواست شارژ جدید\n\n"
+                . "کد رهگیری: {$deposit->tracking_code}\n"
+                . "مبلغ: " . number_format($deposit->amount) . " تومان\n"
+                . "نام: " . ($user->first_name ?? '-') . "\n"
+                . "نام کاربری: " . (
+                    $user->username ? '@' . $user->username : '-'
+                ) . "\n"
+                . "شناسه تلگرام: {$user->telegram_id}\n"
+                . "شناسه درخواست: {$deposit->id}";
+
+            $keyboard = [
+                'inline_keyboard' => [
+                    [
+                        [
+                            'text' => '✅ تأیید شارژ',
+                            'callback_data' => 'deposit_approve_' . $deposit->id,
+                        ],
+                        [
+                            'text' => '❌ رد شارژ',
+                            'callback_data' => 'deposit_reject_' . $deposit->id,
+                        ],
+                    ],
+                ],
+            ];
+
+            try {
+                $telegramService->sendPhoto(
+                    $adminId,
+                    $fileId,
+                    $caption,
+                    $keyboard
+                );
+
+                $deposit->update([
+                    'telegram_file_id' => $fileId,
+                    'telegram_message_id' => $messageId,
+                    'status' => 'submitted',
+                    'submitted_at' => Carbon::now(),
+                ]);
+
+                Log::info('Deposit receipt forwarded to admin', [
+                    'deposit_id' => $deposit->id,
+                    'tracking_code' => $deposit->tracking_code,
+                ]);
+
+                $telegramService->sendMessage(
+                    $chatId,
+                    "✅ رسید شما با موفقیت دریافت و برای بررسی ارسال شد.\n\n"
+                    . "کد رهگیری: {$deposit->tracking_code}\n"
+                    . "مبلغ: " . number_format($deposit->amount) . " تومان\n\n"
+                    . "رسید دریافت شد؛ نیازی به ارسال مجدد نیست."
+                );
+
+            } catch (Throwable $e) {
+                Log::error('Failed to forward deposit receipt', [
+                    'deposit_id' => $deposit->id,
+                    'error' => $e->getMessage(),
+                ]);
+
+                try {
+                    $telegramService->sendMessage(
+                        $chatId,
+                        "❌ در ارسال رسید مشکلی پیش آمد. لطفاً چند دقیقه دیگر دوباره تلاش کنید."
+                    );
+                } catch (Throwable $sendError) {
+                    Log::error('Failed to notify user about receipt error', [
+                        'error' => $sendError->getMessage(),
+                    ]);
+                }
+            }
+
+            return response()->json(['ok' => true]);
+        }
+        
+ // دریافت اطلاعات گزارش کمپین توسط مدیر
+$reportAdminId = (string) config('services.telegram.admin_id');
+
+if (
+    $reportAdminId &&
+    (string) $telegramId === $reportAdminId &&
+    ($message['chat']['type'] ?? '') === 'private' &&
+    isset($message['text'])
+) {
+    $reportKey = 'admin_campaign_report_' . $reportAdminId;
+    $reportData = Cache::get($reportKey);
+
+    if ($reportData) {
+        $value = trim($message['text']);
+        $step = $reportData['step'] ?? '';
+
+        if (in_array($step, ['views', 'clicks', 'actions'], true)) {
+            if (!preg_match('/^\d+$/', $value)) {
+                $telegramService->sendMessage(
+                    $chatId,
+                    '❌ لطفاً یک عدد صحیح و غیرمنفی وارد کنید.'
+                );
+
+                return response()->json(['ok' => true]);
+            }
+
+            $reportData['values'][$step] = (int) $value;
+
+            $nextSteps = [
+                'views' => [
+                    'step' => 'clicks',
+                    'prompt' => 'تعداد کلیک (Clicks) را ارسال کنید:',
+                ],
+                'clicks' => [
+                    'step' => 'actions',
+                    'prompt' => 'تعداد اقدام (Actions) را ارسال کنید:',
+                ],
+                'actions' => [
+                    'step' => 'cvr',
+                    'prompt' => 'نرخ تبدیل (CVR) را ارسال کنید. مثال: 25.6',
+                ],
+            ];
+
+            $next = $nextSteps[$step];
+
+            $reportData['step'] = $next['step'];
+
+            Cache::put(
+                $reportKey,
+                $reportData,
+                now()->addMinutes(15)
+            );
+
+            $telegramService->sendMessage(
+                $chatId,
+                "✅ ثبت شد.\n\n" . $next['prompt']
+            );
+
+            return response()->json(['ok' => true]);
+        }
+
+        if ($step === 'cvr') {
+            if (
+                !preg_match('/^\d+(?:\.\d{1,2})?$/', $value) ||
+                (float) $value > 999999.99
+            ) {
+                $telegramService->sendMessage(
+                    $chatId,
+                    '❌ نرخ تبدیل نامعتبر است. یک عدد غیرمنفی با حداکثر دو رقم اعشار وارد کنید. مثال: 25.6'
+                );
+
+                return response()->json(['ok' => true]);
+            }
+
+            $reportData['values']['cvr'] = (float) $value;
+
+            AdCampaignReport::updateOrCreate(
+                [
+                    'campaign_id' => $reportData['campaign_id'],
+                ],
+                $reportData['values']
+            );
+
+            Cache::forget($reportKey);
+
+            $telegramService->sendMessage(
+                $chatId,
+                "✅ آمار کمپین با موفقیت ذخیره شد.\n\n" .
+                "بازدید: " . number_format($reportData['values']['views']) . "\n" .
+                "کلیک: " . number_format($reportData['values']['clicks']) . "\n" .
+                "اقدام: " . number_format($reportData['values']['actions']) . "\n" .
+                "نرخ تبدیل: " . $reportData['values']['cvr'] . "%"
+            );
+
+            return response()->json(['ok' => true]);
+        }
+    }
+}       
+// جستجوی کاربران توسط مدیر
+$adminId = (string) config('services.telegram.admin_id');
+
+if (
+    $adminId &&
+    (string) $telegramId === $adminId &&
+    ($message['chat']['type'] ?? '') === 'private' &&
+    \Illuminate\Support\Facades\Cache::pull('admin_users_search_' . $adminId)
+) {
+    $searchQuery = trim((string) ($message['text'] ?? ''));
+
+    if ($searchQuery === '') {
+        $telegramService->sendMessage(
+            $chatId,
+            'لطفاً یک عبارت برای جستجو ارسال کنید.'
+        );
+
+        return response()->json(['ok' => true]);
+    }
+
+    $usernameQuery = ltrim($searchQuery, '@');
+
+    $users = TelegramUser::query()
+        ->where(function ($query) use ($searchQuery, $usernameQuery) {
+
+            $query->where('first_name', 'like', "%{$searchQuery}%")
+                ->orWhere('last_name', 'like', "%{$searchQuery}%")
+                ->orWhere('phone', 'like', "%{$searchQuery}%")
+                ->orWhere('username', 'like', "%{$usernameQuery}%");
+
+            if (ctype_digit($searchQuery)) {
+                $query->orWhere('telegram_id', (int) $searchQuery);
+            }
+        })
+        ->orderByDesc('id')
+        ->limit(10)
+        ->get();
+
+    if ($users->isEmpty()) {
+        $telegramService->sendMessage(
+            $chatId,
+            "❌ کاربری با عبارت «{$searchQuery}» پیدا نشد.",
+            [
+                'inline_keyboard' => [
+                    [
+                        [
+                            'text' => '⬅️ بازگشت به فهرست کاربران',
+                            'callback_data' => 'admin_users_list_1',
+                        ],
+                    ],
+                ],
+            ]
+        );
+
+        return response()->json(['ok' => true]);
+    }
+
+    $keyboard = [];
+
+    foreach ($users as $user) {
+        $name = trim(
+            ($user->first_name ?? '') . ' ' .
+            ($user->last_name ?? '')
+        );
+
+        if ($name === '') {
+            $name = 'کاربر بدون نام';
+        }
+
+        $keyboard[] = [
+            [
+                'text' => '👤 ' . $name . ' | ' . $user->telegram_id,
+                'callback_data' => 'admin_users_view_' . $user->id . '_1',
+            ],
+        ];
+    }
+
+    $keyboard[] = [
+        [
+            'text' => '⬅️ بازگشت به فهرست کاربران',
+            'callback_data' => 'admin_users_list_1',
+        ],
+    ];
+
+    $telegramService->sendMessage(
+        $chatId,
+        "🔎 نتایج جستجو برای: {$searchQuery}\n\n" .
+        "تعداد نتایج: {$users->count()}\n" .
+        "برای مشاهده اطلاعات کاربر روی نام او بزنید.",
+        ['inline_keyboard' => $keyboard]
+    );
+
+    return response()->json(['ok' => true]);
+}
+
+        // منوی مدیریت مدیر
+if (
+    isset($message['text']) &&
+    trim($message['text']) === '/admin'
+) {
+    $adminId = (string) config('services.telegram.admin_id');
+    $currentChatType = $message['chat']['type'] ?? '';
+
+    if (
+        (string) $telegramId !== $adminId ||
+        $currentChatType !== 'private'
+    ) {
+        return response()->json(['ok' => true]);
+    }
+
+    $telegramService->sendMessage(
+        $chatId,
+        "🛠 پنل مدیریت\n\nلطفاً بخش موردنظر را انتخاب کنید:",
+        [
+            'inline_keyboard' => [
+                [
+                    [
+                        'text' => '👥 مدیریت کاربران',
+                        'callback_data' => 'admin_users_list_1',
+                    ],
+                ],
+            ],
+        ]
+    );
+
+    return response()->json(['ok' => true]);
+}
+
+        // شروع عادی ربات
+if (
+    isset($message['text']) &&
+    trim($message['text']) === '/start'
+) {
+    $user = TelegramUser::updateOrCreate(
+        ['telegram_id' => $telegramId],
+        [
+            'username' => $from['username'] ?? null,
+            'first_name' => $from['first_name'] ?? null,
+            'last_name' => $from['last_name'] ?? null,
+        ]
+    );
+
+    // اطلاع‌رسانی به ادمین در هر بار استارت
+    $adminId = config('services.telegram.admin_id');
+
+    if ($adminId) {
+        $name = trim(
+            ($user->first_name ?? '') . ' ' . ($user->last_name ?? '')
+        );
+
+        $username = $user->username
+            ? '@' . $user->username
+            : 'ندارد';
+
+        $phone = $user->phone ?? 'هنوز ثبت نشده';
+
+        $adminMessage =
+            "🔔 شروع ربات\n\n" .
+            "👤 نام: " . ($name ?: 'ثبت نشده') . "\n" .
+            "🆔 شناسه تلگرام: " . $telegramId . "\n" .
+            "📱 نام کاربری: " . $username . "\n" .
+            "☎️ شماره موبایل: " . $phone;
+
+        try {
+            $telegramService->sendMessage($adminId, $adminMessage);
+        } catch (Throwable $e) {
+            Log::error('Admin start notification failed', [
+                'telegram_id' => $telegramId,
+                'error' => $e->getMessage(),
+            ]);
+        }
+    }
+
+if (!empty($user->phone) && !empty($user->contact_verified_at)) {
+
+    $miniAppUrl = rtrim(config('app.url'), '/') . '/mini-app';
+
+    // تنظیم دکمه اختصاصی Mini App در منوی تلگرام
+    $telegramService->setChatMenuButton(
+        $chatId,
+        'ورود',
+        $miniAppUrl
+    );
+
+   // ارسال پیام خوش‌آمدگویی همراه با دکمه ورود به Mini App
+$telegramService->sendMessage(
+    $chatId,
+    "✅ حساب شما با موفقیت تأیید شده است.\n\nبرای ورود به پنل تبلیغات روی دکمه زیر بزنید:",
+    [
+        'remove_keyboard' => true,
+        'inline_keyboard' => [
+            [
+                [
+                    'text' => '🚀 ورود به مینی‌اپ',
+                    'web_app' => [
+                        'url' => $miniAppUrl,
+                    ],
+                ],
+            ],
+        ],
+    ]
+);
+
+} else {
+    $this->sendContactRequest($chatId);
+}
+
+    return response()->json(['ok' => true]);
+}
+
+        // اعتبارسنجی شماره موبایل
+        if (isset($message['contact'])) {
+            $contact = $message['contact'];
+
+            $contactUserId = isset($contact['user_id'])
+                ? (int) $contact['user_id']
+                : null;
+
+            if ($contactUserId !== $telegramId) {
+                $telegramService->sendMessage(
+                    $chatId,
+                    "❌ لطفاً شماره موبایل خودتان را از طریق دکمه «ارسال شماره من» ارسال کنید."
+                );
+
+                return response()->json(['ok' => true]);
+            }
+
+            $phone = $this->normalizePhone(
+                $contact['phone_number'] ?? ''
+            );
+
+            if (!$phone) {
+                $telegramService->sendMessage(
+                    $chatId,
+                    "❌ شماره موبایل معتبر دریافت نشد."
+                );
+
+                return response()->json(['ok' => true]);
+            }
+
+            TelegramUser::updateOrCreate(
+                ['telegram_id' => $telegramId],
+                [
+                    'username' => $from['username'] ?? null,
+                    'first_name' => $from['first_name'] ?? null,
+                    'last_name' => $from['last_name'] ?? null,
+                    'phone' => $phone,
+                    'contact_verified_at' => Carbon::now(),
+                ]
+            );
+
+            $miniAppUrl = rtrim(config('app.url'), '/') . '/mini-app';
+
+            $telegramService->sendMessage(
+                $chatId,
+                "✅ شماره موبایل شما با موفقیت تأیید شد.\n\nحالا می‌توانید وارد پنل تبلیغات شوید.",
+                [
+                    'inline_keyboard' => [
+                        [
+                            [
+                                'text' => '🚀 ورود به پنل تبلیغات',
+                                'web_app' => [
+                                    'url' => $miniAppUrl,
+                                ],
+                            ],
+                        ],
+                    ],
+                ]
+            );
+
+            return response()->json(['ok' => true]);
+        }
+
+        $telegramService->sendMessage(
+            $chatId,
+            "برای شروع، ابتدا /start را ارسال کنید."
+        );
+
+        return response()->json(['ok' => true]);
+    }
+
+    /**
+     * پردازش تأیید یا رد درخواست شارژ توسط مدیر
+     */
+    private function handleDepositCallback(
+        array $callbackQuery,
+        TelegramService $telegramService
+    ): void {
+        $callbackId = (string) ($callbackQuery['id'] ?? '');
+        $fromId = (string) ($callbackQuery['from']['id'] ?? '');
+        $adminId = (string) config('services.telegram.admin_id');
+        $callbackMessage = $callbackQuery['message'] ?? [];
+        $callbackChatId = (string) ($callbackMessage['chat']['id'] ?? '');
+        $data = $callbackQuery['data'] ?? '';
+
+        if (!$callbackId) {
+            return;
+        }
+
+        // فقط مدیر اصلی و فقط پیام داخل چت خصوصی مدیر
+        if (
+            !$adminId ||
+            $fromId !== $adminId ||
+            $callbackChatId !== $adminId
+        ) {
+            try {
+                $telegramService->answerCallbackQuery(
+                    $callbackId,
+                    '⛔ شما اجازه انجام این عملیات را ندارید.'
+                );
+            } catch (Throwable $e) {
+                Log::warning('Failed to answer unauthorized callback', [
+                    'error' => $e->getMessage(),
+                ]);
+            }
+
+            return;
+        }
+
+        if (!preg_match('/^deposit_(approve|reject)_(\d+)$/', $data, $matches)) {
+            try {
+                $telegramService->answerCallbackQuery(
+                    $callbackId,
+                    'درخواست نامعتبر است.'
+                );
+            } catch (Throwable $e) {
+                Log::warning('Failed to answer invalid callback', [
+                    'error' => $e->getMessage(),
+                ]);
+            }
+
+            return;
+        }
+
+        $action = $matches[1];
+        $depositId = (int) $matches[2];
+
+        try {
+            $result = DB::transaction(function () use ($depositId, $action) {
+                $deposit = DepositRequest::whereKey($depositId)
+                    ->lockForUpdate()
+                    ->first();
+
+                if (!$deposit) {
+                    return ['status' => 'not_found'];
+                }
+
+                if ($deposit->status === 'approved') {
+                    return ['status' => 'already_approved'];
+                }
+
+                if ($deposit->status === 'rejected') {
+                    return ['status' => 'already_rejected'];
+                }
+
+                if ($deposit->status !== 'submitted') {
+                    return ['status' => 'invalid_status'];
+                }
+
+                $user = TelegramUser::find($deposit->telegram_user_id);
+
+                if (!$user) {
+                    return ['status' => 'user_not_found'];
+                }
+
+                if ($action === 'approve') {
+                    $wallet = Wallet::firstOrCreate(
+                        ['telegram_user_id' => $user->id],
+                        [
+                            'balance' => 0,
+                            'reserved_balance' => 0,
+                        ]
+                    );
+
+                    // کنترل مضاعف برای جلوگیری از واریز تکراری
+                    $existingTransaction = WalletTransaction::where(
+                        'deposit_request_id',
+                        $deposit->id
+                    )->first();
+
+                    if ($existingTransaction) {
+                        $deposit->update([
+                            'status' => 'approved',
+                            'reviewed_at' => Carbon::now(),
+                        ]);
+
+                        return [
+                            'status' => 'already_credited',
+                            'user' => $user,
+                            'deposit' => $deposit,
+                        ];
+                    }
+
+                    $balanceBefore = (int) $wallet->balance;
+                    $balanceAfter = $balanceBefore + (int) $deposit->amount;
+
+                    // ثبت گردش مالی؛ deposit_request_id در دیتابیس یکتا است
+                    WalletTransaction::create([
+                        'wallet_id' => $wallet->id,
+                        'telegram_user_id' => $user->id,
+                        'deposit_request_id' => $deposit->id,
+                        'type' => 'deposit',
+                        'amount' => $deposit->amount,
+                        'balance_before' => $balanceBefore,
+                        'balance_after' => $balanceAfter,
+                        'description' => 'شارژ کیف پول از طریق تأیید رسید '
+                            . $deposit->tracking_code,
+                    ]);
+
+                    $wallet->update([
+                        'balance' => $balanceAfter,
+                    ]);
+
+                    $deposit->update([
+                        'status' => 'approved',
+                        'reviewed_at' => Carbon::now(),
+                    ]);
+
+                    return [
+                        'status' => 'approved',
+                        'user' => $user,
+                        'deposit' => $deposit,
+                    ];
+                }
+
+                // رد درخواست؛ بدون تغییر موجودی
+                $deposit->update([
+                    'status' => 'rejected',
+                    'reviewed_at' => Carbon::now(),
+                ]);
+
+                return [
+                    'status' => 'rejected',
+                    'user' => $user,
+                    'deposit' => $deposit,
+                ];
+            });
+
+            $answerText = match ($result['status']) {
+                'approved' => '✅ شارژ تأیید شد و کیف پول کاربر افزایش یافت.',
+                'rejected' => '❌ رسید رد شد.',
+                'already_approved', 'already_credited' => 'این درخواست قبلاً تأیید شده است.',
+                'already_rejected' => 'این درخواست قبلاً رد شده است.',
+                'not_found' => 'درخواست شارژ پیدا نشد.',
+                'user_not_found' => 'کاربر این درخواست پیدا نشد.',
+                default => 'این درخواست در وضعیت قابل بررسی نیست.',
+            };
+
+            try {
+                $telegramService->answerCallbackQuery(
+                    $callbackId,
+                    $answerText
+                );
+            } catch (Throwable $e) {
+                Log::warning('Failed to answer deposit callback', [
+                    'deposit_id' => $depositId,
+                    'error' => $e->getMessage(),
+                ]);
+            }
+
+            // اطلاع‌رسانی به کاربر فقط در اولین تعیین تکلیف
+            if (
+                in_array($result['status'], ['approved', 'rejected'], true) &&
+                isset($result['user'], $result['deposit'])
+            ) {
+                $userTelegramId = $result['user']->telegram_id;
+                $deposit = $result['deposit'];
+
+                try {
+                    if ($result['status'] === 'approved') {
+                        $telegramService->sendMessage(
+                            $userTelegramId,
+                            "🎉 شارژ کیف پول شما با موفقیت تأیید شد.\n\n"
+                            . "مبلغ: " . number_format($deposit->amount) . " تومان\n"
+                            . "کد رهگیری: {$deposit->tracking_code}\n\n"
+                            . "موجودی کیف پول شما افزایش یافت."
+                        );
+                    } else {
+                        $telegramService->sendMessage(
+                            $userTelegramId,
+                            "❌ رسید پرداخت شما تأیید نشد.\n\n"
+                            . "مبلغ درخواست: " . number_format($deposit->amount) . " تومان\n"
+                            . "کد رهگیری: {$deposit->tracking_code}\n\n"
+                            . "لطفاً برای پیگیری با پشتیبانی تماس بگیرید."
+                        );
+                    }
+                } catch (Throwable $e) {
+                    Log::error('Failed to notify user about deposit decision', [
+                        'deposit_id' => $depositId,
+                        'error' => $e->getMessage(),
+                    ]);
+                }
+            }
+
+            // حذف دکمه‌ها و درج نتیجه روی پیام رسید مدیر
+            if (
+                in_array(
+                    $result['status'],
+                    ['approved', 'rejected', 'already_approved', 'already_rejected', 'already_credited'],
+                    true
+                ) &&
+                !empty($callbackMessage['message_id']) &&
+                !empty($callbackMessage['chat']['id'])
+            ) {
+                $statusCaption = match ($result['status']) {
+                    'approved', 'already_approved', 'already_credited'
+                        => "\n\n✅ وضعیت: شارژ تأیید شد",
+                    'rejected', 'already_rejected'
+                        => "\n\n❌ وضعیت: رسید رد شد",
+                    default => '',
+                };
+
+                $oldCaption = $callbackMessage['caption'] ?? '';
+
+                try {
+                    $telegramService->call('editMessageCaption', [
+                        'chat_id' => $callbackMessage['chat']['id'],
+                        'message_id' => $callbackMessage['message_id'],
+                        'caption' => $oldCaption . $statusCaption,
+                        'reply_markup' => json_encode([
+                            'inline_keyboard' => [],
+                        ], JSON_UNESCAPED_UNICODE),
+                    ]);
+                } catch (Throwable $e) {
+                    Log::warning('Failed to update admin receipt message', [
+                        'deposit_id' => $depositId,
+                        'error' => $e->getMessage(),
+                    ]);
+                }
+            }
+
+            Log::info('Deposit decision processed', [
+                'deposit_id' => $depositId,
+                'action' => $action,
+                'result' => $result['status'],
+                'admin_id' => $fromId,
+            ]);
+
+        } catch (Throwable $e) {
+            Log::error('Deposit callback processing failed', [
+                'deposit_id' => $depositId,
+                'action' => $action,
+                'error' => $e->getMessage(),
+            ]);
+
+            try {
+                $telegramService->answerCallbackQuery(
+                    $callbackId,
+                    '❌ خطا در پردازش درخواست. لطفاً دوباره بررسی کنید.'
+                );
+            } catch (Throwable $answerError) {
+                Log::error('Failed to answer callback after processing error', [
+                    'error' => $answerError->getMessage(),
+                ]);
+            }
+        }
+    }
+    
+    /**
+ * پردازش تغییر وضعیت کمپین توسط مدیر
+ */
+private function handleCampaignCallback(
+    array $callbackQuery,
+    TelegramService $telegramService
+): void {
+    $callbackId = (string) ($callbackQuery['id'] ?? '');
+    $fromId = (string) ($callbackQuery['from']['id'] ?? '');
+    $adminId = (string) config('services.telegram.admin_id');
+
+    $callbackMessage = $callbackQuery['message'] ?? [];
+    $callbackChatId = (string) ($callbackMessage['chat']['id'] ?? '');
+    $data = $callbackQuery['data'] ?? '';
+
+    if (!$callbackId) {
+        return;
+    }
+
+    // فقط مدیر اصلی و فقط چت خصوصی مدیر
+    if (
+        !$adminId ||
+        $fromId !== $adminId ||
+        $callbackChatId !== $adminId
+    ) {
+        $telegramService->answerCallbackQuery(
+            $callbackId,
+            '⛔ شما اجازه انجام این عملیات را ندارید.'
+        );
+
+        return;
+    }
+
+    if (!preg_match(
+        '/^campaign_(approve|reject|active|completed)_(\d+)$/',
+        $data,
+        $matches
+    )) {
+        $telegramService->answerCallbackQuery(
+            $callbackId,
+            'درخواست نامعتبر است.'
+        );
+
+        return;
+    }
+
+    $action = $matches[1];
+    $campaignId = (int) $matches[2];
+
+    $statuses = [
+        'approve' => 'approved',
+        'reject' => 'rejected',
+        'active' => 'active',
+        'completed' => 'completed',
+    ];
+
+    $labels = [
+        'approved' => '✅ تأیید شده',
+        'rejected' => '❌ رد شده',
+        'active' => '🚀 در حال اجرا',
+        'completed' => '🏁 تکمیل شده',
+    ];
+
+    try {
+        $campaign = AdCampaign::with('telegramUser')
+            ->find($campaignId);
+
+        if (!$campaign) {
+            $telegramService->answerCallbackQuery(
+                $callbackId,
+                'کمپین پیدا نشد.'
+            );
+
+            return;
+        }
+
+        $newStatus = $statuses[$action];
+
+        if ($campaign->status === $newStatus) {
+            $telegramService->answerCallbackQuery(
+                $callbackId,
+                'این کمپین قبلاً در همین وضعیت قرار گرفته است.'
+            );
+
+            return;
+        }
+
+        $campaign->update([
+            'status' => $newStatus,
+        ]);
+
+        $telegramService->answerCallbackQuery(
+            $callbackId,
+            'وضعیت کمپین تغییر کرد.'
+        );
+
+        // اطلاع‌رسانی به صاحب کمپین
+        if ($campaign->telegramUser) {
+            $telegramService->sendMessage(
+                $campaign->telegramUser->telegram_id,
+                "📢 وضعیت کمپین شما تغییر کرد.\n\n"
+                . "🆔 شماره کمپین: {$campaign->id}\n"
+                . "📌 عنوان: {$campaign->title}\n"
+                . "وضعیت جدید: {$labels[$newStatus]}"
+            );
+        }
+
+        // حذف دکمه‌ها و ثبت وضعیت جدید روی پیام مدیر
+
+        // حذف دکمه‌ها و ثبت وضعیت جدید روی پیام مدیر
+        if (
+            !empty($callbackMessage['message_id']) &&
+            !empty($callbackMessage['chat']['id'])
+        ) {
+            $oldText = $callbackMessage['text'] ?? '';
+
+            $nextKeyboard = match ($newStatus) {
+                'approved' => [
+                    [
+                        [
+                            'text' => '🚀 در حال اجرا',
+                            'callback_data' => 'campaign_active_' . $campaign->id,
+                        ],
+                    ],
+                ],
+
+                'active' => [
+                    [
+                        [
+                            'text' => '🏁 تکمیل‌شده',
+                            'callback_data' => 'campaign_completed_' . $campaign->id,
+                        ],
+                    ],
+                ],
+
+                default => [],
+            };
+
+            $telegramService->call('editMessageText', [
+                'chat_id' => $callbackChatId,
+                'message_id' => $callbackMessage['message_id'],
+                'text' => $oldText
+                    . "\n\n📌 وضعیت فعلی: "
+                    . $labels[$newStatus],
+                'reply_markup' => json_encode([
+                    'inline_keyboard' => $nextKeyboard,
+                ], JSON_UNESCAPED_UNICODE),
+            ]);
+        }
+
+    } catch (\Throwable $e) {
+        Log::error('Campaign status callback failed', [
+            'campaign_id' => $campaignId,
+            'action' => $action,
+            'error' => $e->getMessage(),
+        ]);
+
+        try {
+            $telegramService->answerCallbackQuery(
+                $callbackId,
+                'خطا در تغییر وضعیت کمپین.'
+            );
+        } catch (\Throwable $callbackException) {
+            Log::warning('Failed to answer campaign callback', [
+                'error' => $callbackException->getMessage(),
+            ]);
+        }
+    }
+}
+
+/**
+ * مدیریت کاربران و مشاهده کمپین‌های آن‌ها
+ */
+private function handleAdminUsersCallback(
+    array $callbackQuery,
+    TelegramService $telegramService
+): void {
+    $callbackId = (string) ($callbackQuery['id'] ?? '');
+    $fromId = (string) ($callbackQuery['from']['id'] ?? '');
+    $callbackMessage = $callbackQuery['message'] ?? [];
+    $callbackChatId = (string) ($callbackMessage['chat']['id'] ?? '');
+    $chatType = $callbackMessage['chat']['type'] ?? '';
+    $adminId = (string) config('services.telegram.admin_id');
+    $callbackData = $callbackQuery['data'] ?? '';
+
+    // بررسی دسترسی مدیر
+    if (
+        !$adminId ||
+        $fromId !== $adminId ||
+        $callbackChatId !== $adminId ||
+        $chatType !== 'private'
+    ) {
+        return;
+    }
+    // شروع جستجوی کاربران
+if ($callbackData === 'admin_users_search') {
+
+    \Illuminate\Support\Facades\Cache::put(
+        'admin_users_search_' . $adminId,
+        true,
+        now()->addMinutes(10)
+    );
+
+    $telegramService->answerCallbackQuery($callbackId);
+
+    $telegramService->sendMessage(
+        $callbackChatId,
+        "🔎 جستجوی کاربر\n\n" .
+        "نام، نام خانوادگی، شماره موبایل، شناسه تلگرام یا نام کاربری را ارسال کنید:"
+    );
+
+    return;
+}
+
+    try {
+        // شروع ثبت یا ویرایش آمار کمپین
+if (
+    preg_match(
+        '/^admin_users_report_(\d+)_(\d+)_(\d+)_(\d+)$/',
+        $callbackData,
+        $matches
+    )
+) {
+    $campaignId = (int) $matches[1];
+    $userId = (int) $matches[2];
+    $userPage = (int) $matches[3];
+    $campaignPage = (int) $matches[4];
+
+    $campaign = AdCampaign::where('id', $campaignId)
+        ->where('telegram_user_id', $userId)
+        ->first();
+
+    if (!$campaign) {
+        $telegramService->answerCallbackQuery(
+            $callbackId,
+            'کمپین پیدا نشد.'
+        );
+
+        return;
+    }
+
+    Cache::put(
+        'admin_campaign_report_' . $adminId,
+        [
+            'campaign_id' => $campaignId,
+            'user_id' => $userId,
+            'user_page' => $userPage,
+            'campaign_page' => $campaignPage,
+            'step' => 'views',
+            'values' => [],
+        ],
+        now()->addMinutes(15)
+    );
+
+    $telegramService->answerCallbackQuery($callbackId);
+
+    $telegramService->sendMessage(
+        $callbackChatId,
+        "📊 ثبت آمار کمپین\n\n" .
+        "عنوان کمپین: " . ($campaign->title ?: 'بدون عنوان') . "\n\n" .
+        "لطفاً تعداد بازدید (Views) را به‌صورت عدد صحیح ارسال کنید:"
+    );
+
+    return;
+}
+
+        // ۱. فهرست کاربران
+
+// ۱. فهرست کاربران
+if (preg_match('/^admin_users_list_(\d+)$/', $callbackData, $matches)) {
+
+    $page = max(1, (int) $matches[1]);
+
+    $users = TelegramUser::query()
+        ->orderByDesc('id')
+        ->paginate(10, ['*'], 'page', $page);
+
+    $keyboard = [];
+
+    foreach ($users as $user) {
+        $name = trim(
+            ($user->first_name ?? '') . ' ' .
+            ($user->last_name ?? '')
+        );
+
+        if ($name === '') {
+            $name = 'کاربر بدون نام';
+        }
+
+        $keyboard[] = [
+            [
+                'text' => '👤 ' . $name . ' | ' . $user->telegram_id,
+                'callback_data' => 'admin_users_view_' .
+                    $user->id . '_' . $page,
+            ],
+        ];
+    }
+
+    $navigation = [];
+
+    if ($users->currentPage() > 1) {
+        $navigation[] = [
+            'text' => '⬅️ صفحه قبل',
+            'callback_data' => 'admin_users_list_' . ($page - 1),
+        ];
+    }
+
+    if ($users->hasMorePages()) {
+        $navigation[] = [
+            'text' => 'صفحه بعد ➡️',
+            'callback_data' => 'admin_users_list_' . ($page + 1),
+        ];
+    }
+
+    if (!empty($navigation)) {
+        $keyboard[] = $navigation;
+    }
+
+    $keyboard[] = [
+        [
+            'text' => '🔄 بروزرسانی',
+            'callback_data' => 'admin_users_list_' . $page,
+        ],
+    ];
+
+    $keyboard[] = [
+        [
+            'text' => '🔎 جستجوی کاربر',
+            'callback_data' => 'admin_users_search',
+        ],
+    ];
+
+    $text =
+        "👥 مدیریت کاربران\n\n" .
+        "تعداد کل کاربران: " . $users->total() . "\n" .
+        "صفحه: " . $users->currentPage() .
+        " از " . $users->lastPage() . "\n\n" .
+        "برای مشاهده اطلاعات کاربر، روی نام او بزنید.";
+
+    $telegramService->answerCallbackQuery($callbackId);
+
+    $telegramService->sendMessage(
+        $callbackChatId,
+        $text,
+        ['inline_keyboard' => $keyboard]
+    );
+
+    return;
+}
+
+// ۲. مشاهده اطلاعات کاربر و کمپین‌های او
+if (
+    preg_match(
+        '/^admin_users_view_(\d+)_(\d+)$/',
+        $callbackData,
+        $matches
+    )
+) {
+    $userId = (int) $matches[1];
+    $userPage = (int) $matches[2];
+    $campaignPage = 1;
+
+} elseif (
+    preg_match(
+        '/^admin_users_campaigns_(\d+)_(\d+)_(\d+)$/',
+        $callbackData,
+        $matches
+    )
+) {
+    $userId = (int) $matches[1];
+    $userPage = (int) $matches[2];
+    $campaignPage = max(1, (int) $matches[3]);
+
+} else {
+    $userId = null;
+}
+
+if ($userId !== null) {
+
+    $user = TelegramUser::find($userId);
+
+    if (!$user) {
+        $telegramService->answerCallbackQuery(
+            $callbackId,
+            'کاربر پیدا نشد.'
+        );
+        return;
+    }
+
+    $campaigns = AdCampaign::where('telegram_user_id', $user->id)
+        ->orderByDesc('id')
+        ->paginate(8, ['*'], 'campaign_page', $campaignPage);
+
+    $name = trim(
+        ($user->first_name ?? '') . ' ' .
+        ($user->last_name ?? '')
+    );
+
+    $username = $user->username
+        ? '@' . $user->username
+        : 'ندارد';
+
+    $phone = $user->phone ?? 'ثبت نشده';
+
+    $text =
+        "👤 اطلاعات کاربر\n\n" .
+        "نام: " . ($name ?: 'ثبت نشده') . "\n" .
+        "شناسه تلگرام: {$user->telegram_id}\n" .
+        "نام کاربری: {$username}\n" .
+        "شماره موبایل: {$phone}\n\n" .
+        "📢 تعداد کمپین‌ها: {$campaigns->total()}\n" .
+        "صفحه کمپین‌ها: {$campaigns->currentPage()} از " .
+        "{$campaigns->lastPage()}\n\n";
+
+    $keyboard = [];
+
+    foreach ($campaigns as $campaign) {
+        $title = $campaign->title ?: 'بدون عنوان';
+
+        $keyboard[] = [
+            [
+                'text' => '📢 ' . $title . ' | #' . $campaign->id,
+                'callback_data' => 'admin_users_campaign_' .
+                    $campaign->id . '_' .
+                    $user->id . '_' .
+                    $userPage . '_' .
+                    $campaignPage,
+            ],
+        ];
+    }
+
+    if ($campaigns->isEmpty()) {
+        $text .= "این کاربر هنوز کمپینی ثبت نکرده است.";
+    }
+
+    $navigation = [];
+
+    if ($campaigns->currentPage() > 1) {
+        $navigation[] = [
+            'text' => '⬅️ صفحه قبل',
+            'callback_data' => 'admin_users_campaigns_' .
+                $user->id . '_' .
+                $userPage . '_' .
+                ($campaignPage - 1),
+        ];
+    }
+
+    if ($campaigns->hasMorePages()) {
+        $navigation[] = [
+            'text' => 'صفحه بعد ➡️',
+            'callback_data' => 'admin_users_campaigns_' .
+                $user->id . '_' .
+                $userPage . '_' .
+                ($campaignPage + 1),
+        ];
+    }
+
+    if (!empty($navigation)) {
+        $keyboard[] = $navigation;
+    }
+
+    $keyboard[] = [
+        [
+            'text' => '⬅️ بازگشت به فهرست کاربران',
+            'callback_data' => 'admin_users_list_' . $userPage,
+        ],
+    ];
+
+    $telegramService->answerCallbackQuery($callbackId);
+
+    $telegramService->sendMessage(
+        $callbackChatId,
+        $text,
+        ['inline_keyboard' => $keyboard]
+    );
+
+    return;
+}
+
+// ۳. مشاهده جزئیات کمپین
+if (
+    preg_match(
+        '/^admin_users_campaign_(\d+)_(\d+)_(\d+)_(\d+)$/',
+        $callbackData,
+        $matches
+    )
+) {
+    $campaignId = (int) $matches[1];
+    $userId = (int) $matches[2];
+    $userPage = (int) $matches[3];
+    $campaignPage = (int) $matches[4];
+
+    $campaign = AdCampaign::where('id', $campaignId)
+        ->where('telegram_user_id', $userId)
+        ->first();
+
+    if (!$campaign) {
+        $telegramService->answerCallbackQuery(
+            $callbackId,
+            'کمپین پیدا نشد.'
+        );
+        return;
+    }
+
+    $statusLabels = [
+        'pending' => 'در انتظار بررسی',
+        'approved' => 'تأیید شده',
+        'active' => 'در حال اجرا',
+        'completed' => 'تکمیل‌شده',
+        'rejected' => 'رد شده',
+        'draft' => 'پیش‌نویس',
+    ];
+
+    $status = $statusLabels[$campaign->status]
+        ?? $campaign->status;
+
+    $budget = number_format((float) $campaign->budget);
+
+    $text =
+        "📢 جزئیات کمپین\n\n" .
+        "شناسه کمپین: {$campaign->id}\n" .
+        "عنوان: " . ($campaign->title ?: 'بدون عنوان') . "\n" .
+        "نوع کمپین: {$campaign->target_type}\n" .
+        "وضعیت: {$status}\n" .
+        "بودجه: {$budget} تومان\n" .
+        "تاریخ ثبت: " .
+        $campaign->created_at->format('Y-m-d H:i');
+
+   $telegramService->answerCallbackQuery($callbackId);
+
+$telegramService->sendMessage(
+    $callbackChatId,
+    $text,
+    [
+        'inline_keyboard' => [
+            [
+                [
+                    'text' => '📊 ثبت / ویرایش آمار کمپین',
+                    'callback_data' => 'admin_users_report_' .
+                        $campaignId . '_' .
+                        $userId . '_' .
+                        $userPage . '_' .
+                        $campaignPage,
+                ],
+            ],
+            [
+                [
+                    'text' => '⬅️ بازگشت به کمپین‌های کاربر',
+                    'callback_data' => 'admin_users_campaigns_' .
+                        $userId . '_' .
+                        $userPage . '_' .
+                        $campaignPage,
+                ],
+            ],
+        ],
+    ]
+);
+
+return;
+}
+
+
+   
+    } catch (Throwable $e) {
+
+        Log::error('Admin users callback failed', [
+            'callback_data' => $callbackData,
+            'error' => $e->getMessage(),
+        ]);
+
+        try {
+            $telegramService->answerCallbackQuery(
+                $callbackId,
+                'خطا در اجرای درخواست.'
+            );
+        } catch (Throwable $callbackException) {
+            Log::warning('Admin users callback answer failed', [
+                'error' => $callbackException->getMessage(),
+            ]);
+        }
+    }
+}
+
+
+    private function sendContactRequest(int|string $chatId): void
+    {
+        app(TelegramService::class)->sendMessage(
+            $chatId,
+            "سلام 👋\n\nبرای استفاده از سامانه تبلیغات، ابتدا شماره موبایل خود را تأیید کنید.\n\nشماره شما فقط برای احراز هویت حساب استفاده می‌شود.",
+            [
+                'keyboard' => [
+                    [
+                        [
+                            'text' => '📱 ارسال شماره من',
+                            'request_contact' => true,
+                        ],
+                    ],
+                ],
+                'resize_keyboard' => true,
+                'one_time_keyboard' => true,
+            ]
+        );
+    }
+
+    private function normalizePhone(string $phone): ?string
+    {
+        $phone = preg_replace('/[^\d+]/', '', $phone);
+
+        if (!$phone) {
+            return null;
+        }
+
+        if (str_starts_with($phone, '+98')) {
+            $phone = '0' . substr($phone, 3);
+        }
+
+        if (str_starts_with($phone, '98')) {
+            $phone = '0' . substr($phone, 2);
+        }
+
+        if (!preg_match('/^09\d{9}$/', $phone)) {
+            return null;
+        }
+
+        return $phone;
+    }
+}
