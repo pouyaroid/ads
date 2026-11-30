@@ -45,6 +45,23 @@ class TelegramService
 
         return $result;
     }
+    
+public function getChat(string $chatId): array
+{
+    return $this->call('getChat', [
+        'chat_id' => $chatId,
+    ]);
+}
+
+public function getChatMemberCount(string $chatId): int
+{
+    $result = $this->call('getChatMemberCount', [
+        'chat_id' => $chatId,
+    ]);
+
+    return (int) ($result['result'] ?? 0);
+}
+
 
     public function sendMessage(
         int|string $chatId,

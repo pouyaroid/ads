@@ -5,6 +5,7 @@ namespace App\Http\Controllers;
 use App\Models\Wallet;
 use App\Models\AdCampaign;
 use App\Services\TelegramMiniAppService;
+use App\Models\Channel;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use RuntimeException;
@@ -174,6 +175,57 @@ public function campaigns(
         ], 401);
     }
 }
+
+    /**
+     * دریافت کانال‌های فعال بانک به تفکیک دسته‌بندی
+     */
+    public function channels(
+        Request $request,
+        TelegramMiniAppService $telegramMiniAppService
+    ): JsonResponse {
+        $request->validate([
+            'init_data' => ['required', 'string'],
+        ]);
+
+        try {
+            $telegramMiniAppService->authenticate(
+                $request->input('init_data')
+            );
+
+            $channels = Channel::where('is_active', true)
+                ->orderBy('category')
+                ->orderBy('title')
+                ->get([
+                    'id',
+                    'category',
+                    'title',
+                    'username',
+                    'members_count',
+                ]);
+
+            $categories = $channels
+                ->groupBy('category')
+                ->map(function ($items, $category) {
+                    return [
+                        'name' => $category,
+                        'channels' => $items->values(),
+                    ];
+                })
+                ->values();
+
+            return response()->json([
+                'success' => true,
+                'categories' => $categories,
+            ]);
+
+        } catch (RuntimeException $e) {
+            return response()->json([
+                'success' => false,
+                'message' => $e->getMessage(),
+            ], 401);
+        }
+    }
+
 
     /**
      * دریافت تاریخچه تراکنش‌های کیف پول

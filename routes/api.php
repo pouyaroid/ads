@@ -29,6 +29,11 @@ Route::post('/telegram/mini-app/campaigns/list', [
     TelegramMiniAppController::class,
     'campaigns'
 ]);
+// Telegram Mini App Channel Bank
+Route::post('/telegram/mini-app/channels', [
+    TelegramMiniAppController::class,
+    'channels'
+]);
 
 // Telegram Mini App Deposit
 Route::post('/telegram/mini-app/deposit', [

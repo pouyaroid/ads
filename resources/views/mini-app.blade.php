@@ -819,6 +819,211 @@
 .recent-campaign-container {
     margin-top: 15px;
 }
+
+/* ===============================
+   Channel Bank Modal
+================================ */
+
+.channel-bank-modal {
+    position: fixed;
+    inset: 0;
+    z-index: 9999;
+    display: flex;
+    align-items: flex-end;
+    justify-content: center;
+    background: rgba(0, 0, 0, 0.72);
+    backdrop-filter: blur(5px);
+    opacity: 0;
+    visibility: hidden;
+    transition: opacity 0.25s ease, visibility 0.25s ease;
+}
+
+.channel-bank-modal.active {
+    opacity: 1;
+    visibility: visible;
+}
+
+.channel-bank-panel {
+    width: 100%;
+    max-width: 600px;
+    height: 92%;
+    display: flex;
+    flex-direction: column;
+    background: #151923;
+    border: 1px solid rgba(255,255,255,0.08);
+    border-radius: 24px 24px 0 0;
+    overflow: hidden;
+    transform: translateY(35px);
+    transition: transform 0.25s ease;
+}
+
+.channel-bank-modal.active .channel-bank-panel {
+    transform: translateY(0);
+}
+
+.channel-bank-header {
+    padding: 20px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    border-bottom: 1px solid rgba(255,255,255,0.08);
+}
+
+.channel-bank-close {
+    width: 38px;
+    height: 38px;
+    border: 0;
+    border-radius: 12px;
+    background: #252b38;
+    color: #fff;
+    font-size: 22px;
+    cursor: pointer;
+}
+
+.channel-bank-search {
+    padding: 14px 18px;
+}
+
+.channel-bank-search input {
+    width: 100%;
+    box-sizing: border-box;
+    padding: 13px 15px;
+    border: 1px solid rgba(255,255,255,0.1);
+    border-radius: 13px;
+    background: #202633;
+    color: #fff;
+    outline: none;
+    font-family: inherit;
+}
+
+.channel-bank-categories {
+    display: flex;
+    gap: 8px;
+    padding: 0 18px 14px;
+    overflow-x: auto;
+    flex-shrink: 0;
+}
+
+.channel-bank-category {
+    flex-shrink: 0;
+    padding: 9px 15px;
+    border: 1px solid rgba(255,255,255,0.09);
+    border-radius: 12px;
+    background: #202633;
+    color: #cbd0dc;
+    font-family: inherit;
+    cursor: pointer;
+}
+
+.channel-bank-category.active {
+    background: rgba(64, 130, 255, 0.18);
+    border-color: #4082ff;
+    color: #75a8ff;
+}
+
+.channel-bank-list {
+    flex: 1;
+    min-height: 0;
+    overflow-y: auto;
+    padding: 4px 18px 18px;
+}
+
+.channel-bank-item {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    padding: 14px;
+    margin-bottom: 9px;
+    background: #202633;
+    border: 1px solid rgba(255,255,255,0.06);
+    border-radius: 15px;
+}
+
+.channel-bank-item-info {
+    min-width: 0;
+    flex: 1;
+}
+
+.channel-bank-item-title {
+    display: block;
+    color: #fff;
+    font-size: 14px;
+    font-weight: 700;
+}
+
+.channel-bank-item-username {
+    display: block;
+    direction: ltr;
+    text-align: right;
+    color: #9da8ba;
+    font-size: 12px;
+    margin-top: 5px;
+}
+
+.channel-bank-item-members {
+    display: block;
+    color: #7f8ba0;
+    font-size: 11px;
+    margin-top: 5px;
+}
+
+.channel-bank-add {
+    flex-shrink: 0;
+    padding: 9px 13px;
+    border: 0;
+    border-radius: 10px;
+    background: #3478f6;
+    color: #fff;
+    font-family: inherit;
+    font-size: 12px;
+    cursor: pointer;
+}
+
+.channel-bank-add:disabled {
+    background: #263b32;
+    color: #72d6a0;
+    cursor: default;
+}
+
+.channel-bank-footer {
+    padding: 14px 18px calc(14px + env(safe-area-inset-bottom));
+    border-top: 1px solid rgba(255,255,255,0.08);
+    background: #151923;
+}
+
+.channel-bank-done {
+    width: 100%;
+    padding: 14px;
+    border: 0;
+    border-radius: 13px;
+    background: #3478f6;
+    color: #fff;
+    font-family: inherit;
+    font-size: 14px;
+    font-weight: 700;
+    cursor: pointer;
+}
+
+.channel-bank-empty {
+    padding: 35px 15px;
+    text-align: center;
+    color: #8d98aa;
+    font-size: 13px;
+}
+
+@media (min-width: 600px) {
+    .channel-bank-modal {
+        align-items: center;
+        padding: 20px;
+    }
+
+    .channel-bank-panel {
+        height: min(85vh, 750px);
+        border-radius: 24px;
+    }
+}
+
     </style>
 </head>
 
@@ -1264,15 +1469,17 @@
         <div class="divider-space"></div>
 
         <div class="section-title">
-            <h3>کانال‌های پیشنهادی ما</h3>
-            <span>انتخاب از بانک ما</span>
-        </div>
+    <h3>کانال‌های پیشنهادی ما</h3>
+</div>
 
-        <div class="hint" id="recommendedChannelsEmpty">
-            بانک کانال‌های پیشنهادی به‌زودی در دسترس قرار می‌گیرد.
-        </div>
-
-        <div id="recommendedChannelsList"></div>
+<button
+    type="button"
+    class="primary-btn"
+    id="openChannelBankButton"
+    style="margin-top: 12px;"
+>
+    📚 انتخاب کانال از بانک ما
+</button>
 
         <div class="target-summary" id="channelTargetSummary">
             تعداد کانال‌های انتخاب‌شده: ۰
@@ -1291,7 +1498,70 @@
     </div>
 
 </section>
+<!-- Channel Bank Modal -->
+<div id="channelBankModal" class="channel-bank-modal" aria-hidden="true">
 
+    <div
+        class="channel-bank-panel"
+        role="dialog"
+        aria-modal="true"
+        aria-labelledby="channelBankTitle"
+    >
+
+        <div class="channel-bank-header">
+            <div>
+                <strong id="channelBankTitle">انتخاب از بانک کانال‌ها</strong>
+                <div
+                    id="channelBankSelectedCount"
+                    style="font-size:12px;color:#9da8ba;margin-top:6px;"
+                >
+                    ۰ کانال انتخاب شده
+                </div>
+            </div>
+
+            <button
+                type="button"
+                class="channel-bank-close"
+                id="channelBankClose"
+            >×</button>
+        </div>
+
+        <div class="channel-bank-search">
+            <input
+                type="search"
+                id="channelBankSearchInput"
+                placeholder="جست‌وجوی نام یا آیدی کانال..."
+                autocomplete="off"
+            >
+        </div>
+
+        <div
+            id="channelBankCategories"
+            class="channel-bank-categories"
+        ></div>
+
+        <div
+            id="channelBankList"
+            class="channel-bank-list"
+        >
+            <div class="channel-bank-empty" id="channelBankEmpty">
+                برای مشاهده کانال‌ها یک دسته‌بندی انتخاب کنید.
+            </div>
+        </div>
+
+        <div class="channel-bank-footer">
+            <button
+                type="button"
+                id="channelBankDone"
+                class="channel-bank-done"
+            >
+                تأیید و بازگشت
+            </button>
+        </div>
+
+    </div>
+</div>
+<!-- End Channel Bank Modal -->
 </section>
 <section id="adContentPage" class="hidden">
 
@@ -2680,6 +2950,22 @@ const channelBackButton = document.getElementById('channelBackButton');
 const channelInput = document.getElementById('channelUsernameInput');
 const addChannelButton = document.getElementById('addChannelButton');
 const channelInputError = document.getElementById('channelInputError');
+// عناصر پنجره بانک کانال‌ها
+const openChannelBankButton = document.getElementById('openChannelBankButton');
+const channelBankModal = document.getElementById('channelBankModal');
+const channelBankClose = document.getElementById('channelBankClose');
+const channelBankDone = document.getElementById('channelBankDone');
+const channelBankSearchInput = document.getElementById('channelBankSearchInput');
+const channelBankCategories = document.getElementById('channelBankCategories');
+const channelBankList = document.getElementById('channelBankList');
+const channelBankEmpty = document.getElementById('channelBankEmpty');
+const channelBankSelectedCount = document.getElementById('channelBankSelectedCount');
+
+// وضعیت بانک کانال‌ها
+let recommendedChannelsLoaded = false;
+let recommendedChannelsLoading = false;
+let recommendedChannelsCategories = [];
+let selectedBankCategory = null;
 
 const selectedChannelsList = document.getElementById('selectedChannelsList');
 const selectedChannelsCount = document.getElementById('selectedChannelsCount');
@@ -2718,6 +3004,7 @@ function showChannelTargetPage() {
 
     renderSelectedChannels();
 
+    
     window.scrollTo({ top: 0, behavior: 'smooth' });
 }
 
@@ -2872,6 +3159,246 @@ function renderSelectedChannels() {
     channelTargetSummary.textContent =
         'تعداد کانال‌های انتخاب‌شده: ' + count;
 }
+// دریافت کانال‌های بانک و نمایش دسته‌بندی‌ها
+
+// دریافت کانال‌های بانک
+async function loadRecommendedChannels() {
+    if (recommendedChannelsLoading) return;
+
+    recommendedChannelsLoading = true;
+    channelBankEmpty.textContent = 'در حال دریافت کانال‌ها...';
+    channelBankList.innerHTML = '';
+    channelBankList.appendChild(channelBankEmpty);
+
+    try {
+        const response = await fetch('/api/telegram/mini-app/channels', {
+            method: 'POST',
+            headers: {
+                'Content-Type': 'application/json',
+                'Accept': 'application/json'
+            },
+            body: JSON.stringify({
+                init_data: initData
+            })
+        });
+
+        const data = await response.json();
+
+        if (!response.ok || !data.success) {
+            throw new Error(data.message || 'دریافت کانال‌ها ناموفق بود.');
+        }
+
+        recommendedChannelsCategories = data.categories || [];
+        recommendedChannelsLoaded = true;
+
+        if (recommendedChannelsCategories.length === 0) {
+            channelBankEmpty.textContent = 'هنوز کانالی در بانک ثبت نشده است.';
+            return;
+        }
+
+        selectedBankCategory = recommendedChannelsCategories[0].name;
+
+        renderChannelBankCategories();
+        renderChannelBankList();
+
+    } catch (error) {
+        console.error('Recommended channels error:', error);
+        channelBankEmpty.textContent =
+            error.message || 'خطا در دریافت کانال‌ها.';
+
+    } finally {
+        recommendedChannelsLoading = false;
+    }
+}
+
+// نمایش دسته‌بندی‌ها
+function renderChannelBankCategories() {
+    channelBankCategories.innerHTML = '';
+
+    recommendedChannelsCategories.forEach(category => {
+        const button = document.createElement('button');
+
+        button.type = 'button';
+        button.className = 'channel-bank-category';
+        button.textContent = category.name;
+
+        if (selectedBankCategory === category.name) {
+            button.classList.add('active');
+        }
+
+        button.addEventListener('click', () => {
+            selectedBankCategory = category.name;
+            channelBankSearchInput.value = '';
+            renderChannelBankCategories();
+            renderChannelBankList();
+        });
+
+        channelBankCategories.appendChild(button);
+    });
+}
+
+// نمایش کانال‌های دسته‌بندی انتخاب‌شده
+function renderChannelBankList() {
+    channelBankList.innerHTML = '';
+
+    const search = channelBankSearchInput.value.trim().toLowerCase();
+
+    let channels = [];
+
+    if (search) {
+        recommendedChannelsCategories.forEach(category => {
+            channels.push(...category.channels);
+        });
+
+        channels = channels.filter(channel =>
+            (channel.title || '').toLowerCase().includes(search) ||
+            (channel.username || '').toLowerCase().includes(search)
+        );
+    } else {
+        const category = recommendedChannelsCategories.find(
+            item => item.name === selectedBankCategory
+        );
+
+        channels = category ? category.channels : [];
+    }
+
+    if (channels.length === 0) {
+        channelBankEmpty.textContent = search
+            ? 'کانالی با این عبارت پیدا نشد.'
+            : 'در این دسته‌بندی کانالی وجود ندارد.';
+
+        channelBankList.appendChild(channelBankEmpty);
+        updateChannelBankSelectedCount();
+        return;
+    }
+
+    channels.forEach(channel => {
+        const normalized = normalizeChannelUsername(channel.username);
+
+        if (!normalized) return;
+
+        const item = document.createElement('div');
+        item.className = 'channel-bank-item';
+
+        const info = document.createElement('div');
+        info.className = 'channel-bank-item-info';
+
+        const title = document.createElement('strong');
+        title.className = 'channel-bank-item-title';
+        title.textContent = channel.title || normalized;
+
+        const username = document.createElement('span');
+        username.className = 'channel-bank-item-username';
+        username.textContent = '@' + normalized;
+
+        const members = document.createElement('small');
+        members.className = 'channel-bank-item-members';
+        members.textContent = channel.members_count !== null
+            ? formatMoney(channel.members_count) + ' عضو'
+            : 'تعداد اعضا نامشخص';
+
+        info.appendChild(title);
+        info.appendChild(username);
+        info.appendChild(members);
+
+        const addButton = document.createElement('button');
+        addButton.type = 'button';
+        addButton.className = 'channel-bank-add';
+
+        const exists = selectedChannels.some(
+            selected => selected.toLowerCase() === normalized.toLowerCase()
+        );
+
+        addButton.textContent = exists ? 'انتخاب شده' : 'افزودن';
+        addButton.disabled = exists;
+
+        addButton.addEventListener('click', () => {
+            const alreadySelected = selectedChannels.some(
+                selected => selected.toLowerCase() === normalized.toLowerCase()
+            );
+
+            if (alreadySelected) return;
+
+            selectedChannels.push(normalized);
+            renderSelectedChannels();
+            renderChannelBankList();
+        });
+
+        item.appendChild(info);
+        item.appendChild(addButton);
+
+        channelBankList.appendChild(item);
+    });
+
+    updateChannelBankSelectedCount();
+}
+
+// به‌روزرسانی تعداد کانال‌های انتخاب‌شده
+function updateChannelBankSelectedCount() {
+    channelBankSelectedCount.textContent =
+        formatMoney(selectedChannels.length) + ' کانال انتخاب شده';
+}
+
+// باز و بسته کردن پنجره بانک کانال‌ها
+let previousBodyOverflow = '';
+
+function openChannelBankModal() {
+    previousBodyOverflow = document.body.style.overflow;
+    document.body.style.overflow = 'hidden';
+
+    channelBankModal.classList.add('active');
+    channelBankModal.setAttribute('aria-hidden', 'false');
+
+    channelBankSearchInput.value = '';
+
+    updateChannelBankSelectedCount();
+
+    if (!recommendedChannelsLoaded) {
+        loadRecommendedChannels();
+    } else {
+        renderChannelBankCategories();
+        renderChannelBankList();
+    }
+}
+
+function closeChannelBankModal() {
+    channelBankModal.classList.remove('active');
+    channelBankModal.setAttribute('aria-hidden', 'true');
+
+    document.body.style.overflow = previousBodyOverflow;
+}
+
+// باز کردن پنجره
+openChannelBankButton.addEventListener('click', openChannelBankModal);
+
+// بستن با دکمه ضربدر
+channelBankClose.addEventListener('click', closeChannelBankModal);
+
+// بستن با دکمه تأیید
+channelBankDone.addEventListener('click', closeChannelBankModal);
+
+// جست‌وجوی کانال‌ها
+channelBankSearchInput.addEventListener('input', () => {
+    renderChannelBankList();
+});
+
+// بستن با کلیک روی فضای تاریک اطراف پنجره
+channelBankModal.addEventListener('click', (event) => {
+    if (event.target === channelBankModal) {
+        closeChannelBankModal();
+    }
+});
+
+// بستن با کلید Escape
+document.addEventListener('keydown', (event) => {
+    if (
+        event.key === 'Escape' &&
+        channelBankModal.classList.contains('active')
+    ) {
+        closeChannelBankModal();
+    }
+});
+
 
 // رویداد افزودن کانال
 addChannelButton.addEventListener('click', addChannel);

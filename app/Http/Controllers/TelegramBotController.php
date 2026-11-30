@@ -8,6 +8,7 @@ use App\Models\Wallet;
 use App\Models\AdCampaign;
 use App\Models\AdCampaignReport;
 use App\Models\WalletTransaction;
+use App\Models\Channel;
 use App\Services\TelegramService;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
@@ -57,11 +58,16 @@ class TelegramBotController extends Controller
                     $telegramService
                 );
             } elseif (str_starts_with($callbackData, 'admin_users_')) {
-                $this->handleAdminUsersCallback(
-                    $update['callback_query'],
-                    $telegramService
-                );
-            }
+    $this->handleAdminUsersCallback(
+        $update['callback_query'],
+        $telegramService
+    );
+} elseif (str_starts_with($callbackData, 'admin_channels_')) {
+    $this->handleAdminChannelsCallback(
+        $update['callback_query'],
+        $telegramService
+    );
+}
 
             return response()->json(['ok' => true]);
         }
@@ -376,9 +382,159 @@ if (
             return response()->json(['ok' => true]);
         }
     }
-}       
-// جستجوی کاربران توسط مدیر
+}   
+
+
 $adminId = (string) config('services.telegram.admin_id');
+
+// شروع افزودن کانال به بانک
+$channelPendingKey = 'admin_channels_pending_' . $adminId;
+
+// مرحله دوم: دریافت دسته‌بندی و ذخیره کانال
+$pendingChannel = \Illuminate\Support\Facades\Cache::get($channelPendingKey);
+
+if (
+    $adminId &&
+    (string) $telegramId === $adminId &&
+    ($message['chat']['type'] ?? '') === 'private' &&
+    is_array($pendingChannel)
+) {
+    $category = trim((string) ($message['text'] ?? ''));
+
+    if ($category === '' || mb_strlen($category) > 100) {
+        $telegramService->sendMessage(
+            $chatId,
+            '❌ نام دسته‌بندی معتبر نیست. لطفاً نامی بین ۱ تا ۱۰۰ کاراکتر ارسال کنید.'
+        );
+
+        return response()->json(['ok' => true]);
+    }
+
+    try {
+        Channel::updateOrCreate(
+            ['username' => $pendingChannel['username']],
+            [
+                'category' => $category,
+                'title' => $pendingChannel['title'],
+                'members_count' => $pendingChannel['members_count'],
+                'photo_file_id' => $pendingChannel['photo_file_id'],
+                'photo_url' => null,
+                'is_active' => true,
+            ]
+        );
+
+        \Illuminate\Support\Facades\Cache::forget($channelPendingKey);
+
+        $telegramService->sendMessage(
+            $chatId,
+            "✅ کانال با موفقیت به بانک اضافه شد.\n\n" .
+            "عنوان: {$pendingChannel['title']}\n" .
+            "آیدی: {$pendingChannel['username']}\n" .
+            "دسته‌بندی: {$category}\n" .
+            "تعداد اعضا: " . (
+                $pendingChannel['members_count'] !== null
+                    ? number_format($pendingChannel['members_count'])
+                    : 'نامشخص'
+            )
+        );
+    } catch (\Throwable $e) {
+        \Log::error('Channel bank save error', [
+            'error' => $e->getMessage(),
+        ]);
+
+        $telegramService->sendMessage(
+            $chatId,
+            '❌ ذخیره کانال انجام نشد. لطفاً لاگ سرور را بررسی کنید.'
+        );
+    }
+
+    return response()->json(['ok' => true]);
+}
+
+// مرحله اول: دریافت آیدی کانال
+if (
+    $adminId &&
+    (string) $telegramId === $adminId &&
+    ($message['chat']['type'] ?? '') === 'private' &&
+    \Illuminate\Support\Facades\Cache::pull('admin_channels_add_' . $adminId)
+) {
+    $username = trim((string) ($message['text'] ?? ''));
+    $username = ltrim($username, '@');
+
+    if (!preg_match('/^[a-zA-Z0-9_]{5,32}$/', $username)) {
+        $telegramService->sendMessage(
+            $chatId,
+            '❌ آیدی کانال معتبر نیست. لطفاً آیدی عمومی مثل @payavpn1 ارسال کنید.'
+        );
+
+        return response()->json(['ok' => true]);
+    }
+
+    try {
+        $chatResult = $telegramService->getChat('@' . $username);
+        $channelData = $chatResult['result'] ?? [];
+
+        $memberCount = null;
+
+        try {
+            $memberCount = $telegramService->getChatMemberCount('@' . $username);
+        } catch (\Throwable $e) {
+            \Log::warning('Could not get channel member count', [
+                'username' => $username,
+                'error' => $e->getMessage(),
+            ]);
+        }
+
+        $photoFileId = $channelData['photo']['big_file_id']
+            ?? $channelData['photo']['small_file_id']
+            ?? null;
+
+        $realUsername = '@' . ($channelData['username'] ?? $username);
+        $title = $channelData['title'] ?? $realUsername;
+
+        \Illuminate\Support\Facades\Cache::put(
+            $channelPendingKey,
+            [
+                'username' => $realUsername,
+                'title' => $title,
+                'members_count' => $memberCount,
+                'photo_file_id' => $photoFileId,
+            ],
+            now()->addMinutes(10)
+        );
+
+        $telegramService->sendMessage(
+            $chatId,
+            "✅ اطلاعات کانال دریافت شد.\n\n" .
+            "عنوان: {$title}\n" .
+            "آیدی: {$realUsername}\n" .
+            "تعداد اعضا: " . (
+                $memberCount !== null
+                    ? number_format($memberCount)
+                    : 'نامشخص'
+            ) . "\n" .
+            "عکس پروفایل: " . ($photoFileId ? 'دریافت شد' : 'ندارد') .
+            "\n\nحالا نام دسته‌بندی این کانال را ارسال کنید."
+        );
+    } catch (\Throwable $e) {
+        \Log::error('Telegram channel information error', [
+            'username' => $username,
+            'error' => $e->getMessage(),
+        ]);
+
+        $telegramService->sendMessage(
+            $chatId,
+            "❌ دریافت اطلاعات کانال از تلگرام ناموفق بود.\n\n" .
+            "مطمئن شوید کانال عمومی است و آیدی آن صحیح است."
+        );
+    }
+
+    return response()->json(['ok' => true]);
+}
+
+
+// جستجوی کاربران توسط مدیر
+// $adminId = (string) config('services.telegram.admin_id');
 
 if (
     $adminId &&
@@ -492,13 +648,19 @@ if (
         "🛠 پنل مدیریت\n\nلطفاً بخش موردنظر را انتخاب کنید:",
         [
             'inline_keyboard' => [
-                [
-                    [
-                        'text' => '👥 مدیریت کاربران',
-                        'callback_data' => 'admin_users_list_1',
-                    ],
-                ],
-            ],
+    [
+        [
+            'text' => '👥 مدیریت کاربران',
+            'callback_data' => 'admin_users_list_1',
+        ],
+    ],
+    [
+        [
+            'text' => '📢 مدیریت بانک کانال‌ها',
+            'callback_data' => 'admin_channels_list',
+        ],
+    ],
+],
         ]
     );
 
@@ -1517,6 +1679,117 @@ return;
         }
     }
 }
+
+
+/**
+ * مدیریت بانک کانال‌های پیشنهادی
+ */
+
+/**
+ * مدیریت بانک کانال‌های پیشنهادی
+ */
+private function handleAdminChannelsCallback(
+    array $callbackQuery,
+    TelegramService $telegramService
+): void {
+    $callbackId = (string) ($callbackQuery['id'] ?? '');
+    $fromId = (string) ($callbackQuery['from']['id'] ?? '');
+    $callbackMessage = $callbackQuery['message'] ?? [];
+    $callbackChatId = (string) ($callbackMessage['chat']['id'] ?? '');
+    $chatType = $callbackMessage['chat']['type'] ?? '';
+    $adminId = (string) config('services.telegram.admin_id');
+    $callbackData = (string) ($callbackQuery['data'] ?? '');
+
+    if (
+        !$adminId ||
+        $fromId !== $adminId ||
+        $callbackChatId !== $adminId ||
+        $chatType !== 'private'
+    ) {
+        return;
+    }
+
+    $telegramService->answerCallbackQuery($callbackId);
+
+    // بازگشت به پنل مدیریت
+    if ($callbackData === 'admin_channels_back') {
+        $telegramService->sendMessage(
+            $callbackChatId,
+            '🔧 پنل مدیریت',
+            [
+                'inline_keyboard' => [
+                    [
+                        [
+                            'text' => '👥 مدیریت کاربران',
+                            'callback_data' => 'admin_users_list_1',
+                        ],
+                    ],
+                    [
+                        [
+                            'text' => '📢 مدیریت بانک کانال‌ها',
+                            'callback_data' => 'admin_channels_list',
+                        ],
+                    ],
+                ],
+            ]
+        );
+
+        return;
+    }
+
+    // شروع افزودن کانال
+    if ($callbackData === 'admin_channels_add') {
+        \Illuminate\Support\Facades\Cache::put(
+            'admin_channels_add_' . $adminId,
+            true,
+            now()->addMinutes(10)
+        );
+
+        $telegramService->sendMessage(
+            $callbackChatId,
+            "➕ افزودن کانال به بانک\n\n" .
+            "لطفاً آیدی عمومی کانال را ارسال کنید.\n" .
+            "مثال: @payavpn1"
+        );
+
+        return;
+    }
+
+// نمایش منوی مدیریت بانک کانال‌ها
+if ($callbackData === 'admin_channels_list') {
+    $telegramService->sendMessage(
+        $callbackChatId,
+        "📢 مدیریت بانک کانال‌ها\n\nلطفاً یکی از گزینه‌های زیر را انتخاب کنید:",
+        [
+            'inline_keyboard' => [
+                [
+                    [
+                        'text' => '➕ افزودن کانال',
+                        'callback_data' => 'admin_channels_add',
+                    ],
+                ],
+                [
+                    [
+                        'text' => '📋 مشاهده کانال‌ها',
+                        'callback_data' => 'admin_channels_show',
+                    ],
+                ],
+                [
+                    [
+                        'text' => '🔙 بازگشت به پنل مدیریت',
+                        'callback_data' => 'admin_channels_back',
+                    ],
+                ],
+            ],
+        ]
+    );
+
+    return;
+}
+
+}
+
+
 
 
     private function sendContactRequest(int|string $chatId): void
