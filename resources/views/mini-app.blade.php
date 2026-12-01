@@ -1498,6 +1498,92 @@
     </div>
 
 </section>
+<!-- Bot Target Page -->
+<section id="botTargetPage" class="hidden">
+
+    <button class="back-btn" id="botBackButton">
+        → بازگشت به انتخاب نوع تبلیغ
+    </button>
+
+    <div class="panel">
+
+        <h2>هدف‌گذاری ربات‌های تلگرام</h2>
+
+        <p class="description">
+            ربات‌هایی را که می‌خواهید تبلیغ شما در آن‌ها هدف‌گذاری شود انتخاب کنید.
+        </p>
+
+        <div class="section-title">
+            <h3>ربات‌های دلخواه من</h3>
+            <span>افزودن دستی</span>
+        </div>
+
+        <label class="input-label" for="botUsernameInput">
+            آیدی ربات تلگرام
+        </label>
+
+        <div class="target-input-row">
+
+            <input
+                type="text"
+                id="botUsernameInput"
+                class="amount-input"
+                placeholder="@botname"
+                dir="ltr"
+                autocomplete="off"
+            >
+
+            <button
+                type="button"
+                class="target-add-btn"
+                id="addBotButton"
+            >
+                افزودن
+            </button>
+
+        </div>
+
+        <div class="hint">
+            آیدی ربات باید عمومی و با @ یا بدون آن وارد شود.
+        </div>
+
+        <div id="botInputError" class="error-message"></div>
+
+        <div class="target-selected-header">
+
+            <strong>ربات‌های انتخاب‌شده</strong>
+
+            <span id="selectedBotsCount">
+                ۰ ربات
+            </span>
+
+        </div>
+
+        <div id="selectedBotsList" class="selected-target-list">
+
+            <div class="hint" id="noSelectedBots">
+                هنوز رباتی اضافه نکرده‌اید.
+            </div>
+
+        </div>
+
+        <div class="target-summary" id="botTargetSummary">
+            تعداد ربات‌های انتخاب‌شده: ۰
+        </div>
+
+        <button
+            type="button"
+            class="primary-btn"
+            id="continueBotButton"
+        >
+            ادامه
+        </button>
+
+        <div id="continueBotError" class="error-message"></div>
+
+    </div>
+
+</section>
 <!-- Channel Bank Modal -->
 <div id="channelBankModal" class="channel-bank-modal" aria-hidden="true">
 
@@ -2664,6 +2750,7 @@ function showCampaignList(status = 'all') {
     transactionsPage?.classList.add('hidden');
     createCampaignPage?.classList.add('hidden');
     channelTargetPage?.classList.add('hidden');
+    botTargetPage?.classList.add('hidden');
 
     campaignListPage.classList.remove('hidden');
 
@@ -2703,6 +2790,20 @@ document.getElementById('campaignNav')
 // صفحات و دکمه‌های تبلیغات
 const createCampaignPage = document.getElementById('createCampaignPage');
 const channelTargetPage = document.getElementById('channelTargetPage');
+const botTargetPage = document.getElementById('botTargetPage');
+const botInput = document.getElementById('botUsernameInput');
+const addBotButton = document.getElementById('addBotButton');
+const botInputError = document.getElementById('botInputError');
+
+const selectedBotsList = document.getElementById('selectedBotsList');
+const selectedBotsCount = document.getElementById('selectedBotsCount');
+const noSelectedBots = document.getElementById('noSelectedBots');
+const botTargetSummary = document.getElementById('botTargetSummary');
+
+const continueBotButton = document.getElementById('continueBotButton');
+const continueBotError = document.getElementById('continueBotError');
+
+let selectedBots = [];
 const searchKeywordsPage = document.getElementById('searchKeywordsPage');
 const searchKeywordInput = document.getElementById('searchKeywordInput');
 const searchDestinationPage =
@@ -2984,6 +3085,7 @@ function showCreateCampaignPage() {
     depositPage.classList.add('hidden');
     transactionsPage?.classList.add('hidden');
     channelTargetPage.classList.add('hidden');
+    botTargetPage.classList.add('hidden');
     searchKeywordsPage.classList.add('hidden');
     searchDestinationPage.classList.add('hidden');
     createCampaignPage.classList.remove('hidden');
@@ -2995,7 +3097,30 @@ function showCreateCampaignPage() {
 }
 // باز کردن صفحه ساخت تبلیغ
 document.getElementById('createCampaignButton').addEventListener('click', () => {
+
+    // ریست اطلاعات کمپین جدید
+    editingCampaignId = null;
+    campaignIdForPublishing = null;
+
+    campaignTitle = '';
+    campaignTitleInput.value = '';
+    campaignTitleError.textContent = '';
+
+    selectedTargetType = 'channel';
+
+    selectedChannels = [];
+    selectedBots = [];
+
+    selectedSearchKeywords = [];
+    selectedSearchDestinationType = null;
+    selectedSearchDestination = '';
+
+    renderSelectedChannels();
+    renderSelectedBots();
+    renderSelectedSearchKeywords();
+
     showCreateCampaignPage();
+});
 });
 // نمایش صفحه انتخاب کانال
 function showChannelTargetPage() {
@@ -3006,6 +3131,19 @@ function showChannelTargetPage() {
 
     
     window.scrollTo({ top: 0, behavior: 'smooth' });
+}
+// نمایش صفحه انتخاب ربات
+function showBotTargetPage() {
+    createCampaignPage.classList.add('hidden');
+    channelTargetPage.classList.add('hidden');
+    botTargetPage.classList.remove('hidden');
+
+    renderSelectedBots();
+
+    window.scrollTo({
+        top: 0,
+        behavior: 'smooth'
+    });
 }
 
 // بازگشت از صفحه انتخاب نوع تبلیغ
@@ -3021,7 +3159,15 @@ channelBackButton.addEventListener('click', () => {
 
     window.scrollTo({ top: 0, behavior: 'smooth' });
 });
+botBackButton.addEventListener('click', () => {
+    botTargetPage.classList.add('hidden');
+    createCampaignPage.classList.remove('hidden');
 
+    window.scrollTo({
+        top: 0,
+        behavior: 'smooth'
+    });
+});
 
 
 // اتصال انتخاب نوع تبلیغ
@@ -3031,11 +3177,17 @@ document.querySelectorAll('[data-campaign-type]').forEach((button) => {
 
         const campaignType = button.dataset.campaignType;
 
-        if (campaignType === 'channel' || campaignType === 'bot') {
-            selectedTargetType = campaignType;
-            showChannelTargetPage();
-            return;
-        }
+        if (campaignType === 'channel') {
+    selectedTargetType = 'channel';
+    showChannelTargetPage();
+    return;
+}
+
+if (campaignType === 'bot') {
+    selectedTargetType = 'bot';
+    showBotTargetPage();
+    return;
+}
 
         if (campaignType === 'search') {
             selectedTargetType = 'search';
@@ -3158,6 +3310,80 @@ function renderSelectedChannels() {
     selectedChannelsCount.textContent = count + ' کانال';
     channelTargetSummary.textContent =
         'تعداد کانال‌های انتخاب‌شده: ' + count;
+}
+// افزودن ربات
+function addBot() {
+    botInputError.textContent = '';
+
+    let value = botInput.value.trim();
+
+    if (value.startsWith('@')) {
+        value = value.substring(1);
+    }
+
+    if (!/^[a-zA-Z0-9_]{5,32}$/.test(value)) {
+        botInputError.textContent =
+            'آیدی ربات معتبر نیست. حداقل ۵ و حداکثر ۳۲ کاراکتر وارد کنید.';
+        return;
+    }
+
+    const normalized = '@' + value;
+
+    const exists = selectedBots.some(
+        bot => bot.toLowerCase() === normalized.toLowerCase()
+    );
+
+    if (exists) {
+        botInputError.textContent = 'این ربات قبلاً اضافه شده است.';
+        return;
+    }
+
+    selectedBots.push(normalized);
+
+    botInput.value = '';
+
+    renderSelectedBots();
+}
+
+// رسم لیست ربات‌ها
+function renderSelectedBots() {
+    selectedBotsList.innerHTML = '';
+
+    noSelectedBots.classList.toggle(
+        'hidden',
+        selectedBots.length > 0
+    );
+
+    selectedBots.forEach((bot, index) => {
+        const item = document.createElement('div');
+        item.className = 'target-item';
+
+        const name = document.createElement('strong');
+        name.className = 'target-item-name';
+        name.textContent = bot;
+
+        const removeButton = document.createElement('button');
+        removeButton.type = 'button';
+        removeButton.className = 'target-remove-btn';
+        removeButton.textContent = 'حذف';
+
+        removeButton.addEventListener('click', () => {
+            selectedBots.splice(index, 1);
+            renderSelectedBots();
+        });
+
+        item.appendChild(name);
+        item.appendChild(removeButton);
+
+        selectedBotsList.appendChild(item);
+    });
+
+    const count = formatMoney(selectedBots.length);
+
+    selectedBotsCount.textContent = count + ' ربات';
+
+    botTargetSummary.textContent =
+        'تعداد ربات‌های انتخاب‌شده: ' + count;
 }
 // دریافت کانال‌های بانک و نمایش دسته‌بندی‌ها
 
@@ -3289,7 +3515,7 @@ function renderChannelBankList() {
 
         const username = document.createElement('span');
         username.className = 'channel-bank-item-username';
-        username.textContent = '@' + normalized;
+        username.textContent = normalized;
 
         const members = document.createElement('small');
         members.className = 'channel-bank-item-members';
@@ -3410,7 +3636,28 @@ channelInput.addEventListener('keydown', (event) => {
     }
 });
 
-// ادامه
+// ادامه// رویداد افزودن ربات
+addBotButton.addEventListener('click', addBot);
+
+botInput.addEventListener('keydown', (event) => {
+    if (event.key === 'Enter') {
+        event.preventDefault();
+        addBot();
+    }
+});
+
+// ادامه از هدف‌گذاری ربات به صفحه متن تبلیغ
+continueBotButton.addEventListener('click', () => {
+    continueBotError.textContent = '';
+
+    if (selectedBots.length === 0) {
+        continueBotError.textContent =
+            'حداقل یک ربات برای ادامه انتخاب کنید.';
+        return;
+    }
+
+    showAdContentPage();
+});
 // ادامه از هدف‌گذاری کانال به صفحه متن تبلیغ
 const adContentPage = document.getElementById('adContentPage');
 const adContentBackButton = document.getElementById('adContentBackButton');
@@ -3432,16 +3679,20 @@ const continueAdContentError =
 // باز کردن صفحه متن تبلیغ
 function showAdContentPage() {
     channelTargetPage.classList.add('hidden');
+    botTargetPage.classList.add('hidden');
     searchKeywordsPage.classList.add('hidden');
     adContentPage.classList.remove('hidden');
 
     if (selectedTargetType === 'search') {
         adSelectedChannelsCount.textContent =
             formatMoney(selectedSearchKeywords.length);
-    } else {
-        adSelectedChannelsCount.textContent =
-            formatMoney(selectedChannels.length);
-    }
+    } else if (selectedTargetType === 'bot') {
+    adSelectedChannelsCount.textContent =
+        formatMoney(selectedBots.length);
+} else {
+    adSelectedChannelsCount.textContent =
+        formatMoney(selectedChannels.length);
+}
 
     adTextInput.focus();
 
@@ -3457,10 +3708,12 @@ adContentBackButton.addEventListener('click', () => {
     adContentPage.classList.add('hidden');
 
     if (selectedTargetType === 'search') {
-        searchKeywordsPage.classList.remove('hidden');
-    } else {
-        channelTargetPage.classList.remove('hidden');
-    }
+    searchKeywordsPage.classList.remove('hidden');
+} else if (selectedTargetType === 'bot') {
+    botTargetPage.classList.remove('hidden');
+} else {
+    channelTargetPage.classList.remove('hidden');
+}
 
     window.scrollTo({
         top: 0,
@@ -3712,9 +3965,15 @@ if (selectedTargetType === 'search') {
     );
 
     // کانال / ربات عادی
-    selectedChannels.forEach((channel) => {
-        formData.append('targets[]', channel);
-    });
+    // کانال / ربات عادی
+const selectedTargets =
+    selectedTargetType === 'bot'
+        ? selectedBots
+        : selectedChannels;
+
+selectedTargets.forEach((target) => {
+    formData.append('targets[]', target);
+});
 
     // تصویر تبلیغ عادی
     if (adImageInput.files[0]) {
@@ -4339,6 +4598,7 @@ async function openDraftCampaign(campaignId) {
 
         // ریست اطلاعات هدف‌گذاری
         selectedChannels = [];
+        selectedBots = [];
 
         selectedSearchKeywords = [];
 
@@ -4393,20 +4653,34 @@ async function openDraftCampaign(campaignId) {
 
                 });
 
-        } else {
+        } else if (selectedTargetType === 'bot') {
 
-            // کانال / ربات عادی
-            selectedChannels =
-                Array.isArray(campaign.targets)
-                    ? [...campaign.targets]
-                    : [];
+    // ربات‌های عادی
+    selectedBots =
+        Array.isArray(campaign.targets)
+            ? [...campaign.targets]
+            : [];
 
-            channelInput.value = '';
-            channelInputError.textContent = '';
-            continueChannelError.textContent = '';
+    botInput.value = '';
+    botInputError.textContent = '';
+    continueBotError.textContent = '';
 
-            renderSelectedChannels();
-        }
+    renderSelectedBots();
+
+} else {
+
+    // کانال‌های عادی
+    selectedChannels =
+        Array.isArray(campaign.targets)
+            ? [...campaign.targets]
+            : [];
+
+    channelInput.value = '';
+    channelInputError.textContent = '';
+    continueChannelError.textContent = '';
+
+    renderSelectedChannels();
+}
 
 
         // متن تبلیغ
@@ -4458,6 +4732,7 @@ async function openDraftCampaign(campaignId) {
         searchKeywordsPage.classList.add('hidden');
         searchDestinationPage.classList.add('hidden');
         channelTargetPage.classList.add('hidden');
+        botTargetPage.classList.add('hidden');
         adContentPage.classList.add('hidden');
         adDetailsPage.classList.add('hidden');
         adPreviewPage.classList.add('hidden');
@@ -4473,12 +4748,15 @@ async function openDraftCampaign(campaignId) {
 
             searchKeywordInput.focus();
 
-        } else {
+        } else if (selectedTargetType === 'bot') {
 
-            channelTargetPage.classList.remove('hidden');
+    botTargetPage.classList.remove('hidden');
 
-        }
+} else {
 
+    channelTargetPage.classList.remove('hidden');
+
+}
 
         window.scrollTo({
             top: 0,

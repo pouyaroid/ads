@@ -792,23 +792,38 @@ $telegramService->sendMessage(
 
             $miniAppUrl = rtrim(config('app.url'), '/') . '/mini-app';
 
-            $telegramService->sendMessage(
-                $chatId,
-                "✅ شماره موبایل شما با موفقیت تأیید شد.\n\nحالا می‌توانید وارد پنل تبلیغات شوید.",
-                [
-                    'inline_keyboard' => [
-                        [
-                            [
-                                'text' => '🚀 ورود به پنل تبلیغات',
-                                'web_app' => [
-                                    'url' => $miniAppUrl,
-                                ],
-                            ],
-                        ],
-                    ],
-                ]
-            );
+// حذف کیبورد قبلی
+$telegramService->sendMessage(
+    $chatId,
+    "✅ شماره موبایل شما با موفقیت تأیید شد."
+);
 
+// تنظیم دکمه ورود در منوی اصلی تلگرام
+$telegramService->setChatMenuButton(
+    $chatId,
+    'ورود به پنل',
+    $miniAppUrl
+);
+
+// نمایش کیبورد ثابت ورود به پنل
+$telegramService->sendMessage(
+    $chatId,
+    "حساب شما فعال شد. برای ورود به پنل تبلیغات از دکمه پایین استفاده کنید.",
+    [
+        'keyboard' => [
+            [
+                [
+                    'text' => '🚀 ورود به پنل تبلیغات',
+                    'web_app' => [
+                        'url' => $miniAppUrl,
+                    ],
+                ],
+            ],
+        ],
+        'resize_keyboard' => true,
+        'is_persistent' => true,
+    ]
+);
             return response()->json(['ok' => true]);
         }
 
