@@ -111,18 +111,112 @@
     stroke-linejoin: round;
 }
 
-        .welcome { margin-bottom: 20px; }
+       
+/* داشبورد - بخش خوش آمدگویی */
 
-        .welcome h2 {
-            font-size: 20px;
-            margin: 0 0 5px;
-        }
+.welcome {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    direction: rtl;
+    margin-bottom: 24px;
+    min-height: 55px;
+}
 
-        .welcome p {
-            color: var(--muted);
-            font-size: 12px;
-            margin: 0;
-        }
+.welcome-info {
+    min-width: 0;
+}
+
+.welcome h2 {
+    font-size: 20px;
+    font-weight: 800;
+    margin: 0 0 6px;
+    color: #fff;
+}
+
+.welcome p {
+    color: var(--muted);
+    font-size: 12px;
+    margin: 0;
+    line-height: 1.8;
+}
+
+.telegram-links {
+    display: flex;
+    align-items: center;
+    gap: 9px;
+    flex-shrink: 0;
+    direction: rtl;
+}
+
+.telegram-link {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 7px;
+    padding: 9px 12px;
+    border-radius: 12px;
+    text-decoration: none;
+    font-size: 11px;
+    font-weight: 700;
+    border: 1px solid rgba(255,255,255,0.09);
+    background: rgba(255,255,255,0.045);
+    transition: all .2s ease;
+}
+
+.telegram-link svg {
+    width: 19px;
+    height: 19px;
+    flex-shrink: 0;
+}
+
+.support-link {
+    color: #48b9ff;
+    background: rgba(40,160,230,0.09);
+    border-color: rgba(40,160,230,0.18);
+}
+
+.channel-link {
+    color: #a78bfa;
+    background: rgba(139,92,246,0.09);
+    border-color: rgba(139,92,246,0.18);
+}
+
+.telegram-link:active {
+    transform: scale(.94);
+    filter: brightness(1.3);
+}
+
+@media (max-width: 420px) {
+    .welcome {
+        gap: 6px;
+    }
+
+    .welcome h2 {
+        font-size: 17px;
+    }
+
+    .welcome p {
+        font-size: 10px;
+    }
+
+    .telegram-links {
+        gap: 6px;
+    }
+
+    .telegram-link {
+        padding: 9px;
+        gap: 5px;
+        font-size: 10px;
+    }
+
+    .telegram-link svg {
+        width: 17px;
+        height: 17px;
+    }
+}
+
 
         .wallet {
             padding: 22px;
@@ -1023,6 +1117,54 @@
         border-radius: 24px;
     }
 }
+.telegram-links {
+    display: flex;
+    justify-content: center;
+    align-items: center;
+    gap: 12px;
+    margin-top: 18px;
+}
+
+.telegram-link {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 7px;
+
+    padding: 9px 14px;
+
+    border-radius: 12px;
+
+    background: rgba(255, 255, 255, 0.06);
+    border: 1px solid rgba(255, 255, 255, 0.08);
+
+    color: #ffffff;
+    text-decoration: none;
+
+    font-size: 13px;
+    font-weight: 600;
+
+    transition:
+        transform 0.15s ease,
+        background 0.15s ease,
+        border-color 0.15s ease;
+}
+
+.telegram-link:hover {
+    background: rgba(255, 255, 255, 0.1);
+    border-color: rgba(255, 255, 255, 0.15);
+}
+
+.telegram-link:active {
+    transform: scale(0.96);
+}
+
+.telegram-link svg {
+    width: 20px;
+    height: 20px;
+    fill: currentColor;
+    flex-shrink: 0;
+}
 
     </style>
 </head>
@@ -1061,11 +1203,62 @@
 <main id="dashboard" class="hidden">
 
     <section class="welcome">
-        <h2 id="welcomeName">سلام 👋</h2>
-        <p>به پنل مدیریت تبلیغات تلگرام خوش آمدید</p>
-    </section>
 
-        
+        <div class="welcome-info">
+            <h2 id="welcomeName">سلام</h2>
+            <p>به پنل مدیریت تبلیغات تلگرام خوش آمدید</p>
+        </div>
+
+        <div class="telegram-links">
+
+            <!-- پشتیبانی -->
+            <a href="https://t.me/payavpn_sp"
+               target="_blank"
+               rel="noopener noreferrer"
+               class="telegram-link support-link"
+               aria-label="پشتیبانی تلگرام">
+
+                <svg viewBox="0 0 24 24" fill="none">
+                    <path d="M4 13V11C4 6.58 7.58 3 12 3C16.42 3 20 6.58 20 11V13"
+                          stroke="currentColor" stroke-width="1.8"
+                          stroke-linecap="round"/>
+                    <rect x="3" y="11" width="4" height="7"
+                          rx="2" stroke="currentColor" stroke-width="1.8"/>
+                    <rect x="17" y="11" width="4" height="7"
+                          rx="2" stroke="currentColor" stroke-width="1.8"/>
+                    <path d="M20 18C20 20 18 21 15 21H13"
+                          stroke="currentColor" stroke-width="1.8"
+                          stroke-linecap="round"/>
+                </svg>
+
+                <span>پشتیبانی</span>
+            </a>
+
+            <!-- کانال -->
+            <a href="https://t.me/adsbama_com"
+               target="_blank"
+               rel="noopener noreferrer"
+               class="telegram-link channel-link"
+               aria-label="کانال تلگرام">
+
+                <svg viewBox="0 0 24 24" fill="none">
+                    <path d="M3 10V14H7L17 19V5L7 10H3Z"
+                          stroke="currentColor" stroke-width="1.8"
+                          stroke-linejoin="round"/>
+                    <path d="M7 14L9 20H13L11 16"
+                          stroke="currentColor" stroke-width="1.8"
+                          stroke-linejoin="round"/>
+                    <path d="M20 9C21.5 10.5 21.5 13.5 20 15"
+                          stroke="currentColor" stroke-width="1.8"
+                          stroke-linecap="round"/>
+                </svg>
+
+                <span>کانال</span>
+            </a>
+
+        </div>
+
+    </section>
 <section class="wallet" id="wallet">
     <div class="wallet-label">موجودی قابل استفاده</div>
 
