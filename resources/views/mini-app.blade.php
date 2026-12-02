@@ -2791,6 +2791,7 @@ document.getElementById('campaignNav')
 const createCampaignPage = document.getElementById('createCampaignPage');
 const channelTargetPage = document.getElementById('channelTargetPage');
 const botTargetPage = document.getElementById('botTargetPage');
+const botBackButton = document.getElementById('botBackButton');
 const botInput = document.getElementById('botUsernameInput');
 const addBotButton = document.getElementById('addBotButton');
 const botInputError = document.getElementById('botInputError');
@@ -3121,7 +3122,7 @@ document.getElementById('createCampaignButton').addEventListener('click', () => 
 
     showCreateCampaignPage();
 });
-});
+
 // نمایش صفحه انتخاب کانال
 function showChannelTargetPage() {
     createCampaignPage.classList.add('hidden');
