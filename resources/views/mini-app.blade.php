@@ -1924,9 +1924,10 @@
             accept="image/*"
         >
 
-        <div class="hint">
-            انتخاب تصویر اختیاری است.
-        </div>
+        <div class="hint" style="line-height: 1.8;">
+    <div>⚠️ توجه: تصویر تبلیغ باید دارای نسبت ابعاد استاندارد تلگرام (16:9) باشد؛ در غیر این صورت امکان آپلود تصویر وجود نخواهد داشت.</div>
+    <div style="margin-top: 6px;">انتخاب تصویر اختیاری است.</div>
+</div>
 
         <div id="adImagePreviewBox" class="hidden">
             <img

@@ -10,6 +10,8 @@ use App\Models\AdCampaignReport;
 use App\Models\WalletTransaction;
 use App\Models\Channel;
 use App\Services\TelegramService;
+use App\Models\TelegramAdsAd;
+use App\Services\TelegramAdsService;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Carbon;
@@ -47,16 +49,22 @@ class TelegramBotController extends Controller
         if (isset($update['callback_query'])) {
             $callbackData = $update['callback_query']['data'] ?? '';
 
-            if (str_starts_with($callbackData, 'campaign_')) {
-                $this->handleCampaignCallback(
-                    $update['callback_query'],
-                    $telegramService
-                );
-            } elseif (str_starts_with($callbackData, 'deposit_')) {
-                $this->handleDepositCallback(
-                    $update['callback_query'],
-                    $telegramService
-                );
+           if (str_starts_with($callbackData, 'telegram_ads_')) {
+    $this->handleTelegramAdsCallback(
+        $update['callback_query'],
+        $telegramService
+    );
+} elseif (str_starts_with($callbackData, 'campaign_')) {
+    $this->handleCampaignCallback(
+        $update['callback_query'],
+        $telegramService
+    );
+} elseif (str_starts_with($callbackData, 'deposit_')) {
+    $this->handleDepositCallback(
+        $update['callback_query'],
+        $telegramService
+    );
+
             } elseif (str_starts_with($callbackData, 'admin_users_')) {
     $this->handleAdminUsersCallback(
         $update['callback_query'],
@@ -1230,13 +1238,19 @@ private function handleCampaignCallback(
 
             $nextKeyboard = match ($newStatus) {
                 'approved' => [
-                    [
-                        [
-                            'text' => '🚀 در حال اجرا',
-                            'callback_data' => 'campaign_active_' . $campaign->id,
-                        ],
-                    ],
-                ],
+    [
+        [
+            'text' => '📤 ثبت در تلگرام ادز',
+            'callback_data' => 'telegram_ads_register_' . $campaign->id,
+        ],
+    ],
+    [
+        [
+            'text' => '🚀 در حال اجرا',
+            'callback_data' => 'campaign_active_' . $campaign->id,
+        ],
+    ],
+],
 
                 'active' => [
                     [
@@ -1250,16 +1264,29 @@ private function handleCampaignCallback(
                 default => [],
             };
 
-            $telegramService->call('editMessageText', [
-                'chat_id' => $callbackChatId,
-                'message_id' => $callbackMessage['message_id'],
-                'text' => $oldText
-                    . "\n\n📌 وضعیت فعلی: "
-                    . $labels[$newStatus],
-                'reply_markup' => json_encode([
-                    'inline_keyboard' => $nextKeyboard,
-                ], JSON_UNESCAPED_UNICODE),
-            ]);
+                        $updatedText = $oldText
+                . "\n\n📌 وضعیت فعلی: "
+                . $labels[$newStatus];
+
+            if (!empty($callbackMessage['photo'])) {
+                $telegramService->call('editMessageCaption', [
+                    'chat_id' => $callbackChatId,
+                    'message_id' => $callbackMessage['message_id'],
+                    'caption' => $updatedText,
+                    'reply_markup' => json_encode([
+                        'inline_keyboard' => $nextKeyboard,
+                    ], JSON_UNESCAPED_UNICODE),
+                ]);
+            } else {
+                $telegramService->call('editMessageText', [
+                    'chat_id' => $callbackChatId,
+                    'message_id' => $callbackMessage['message_id'],
+                    'text' => $updatedText,
+                    'reply_markup' => json_encode([
+                        'inline_keyboard' => $nextKeyboard,
+                    ], JSON_UNESCAPED_UNICODE),
+                ]);
+            }
         }
 
     } catch (\Throwable $e) {
@@ -1279,6 +1306,192 @@ private function handleCampaignCallback(
                 'error' => $callbackException->getMessage(),
             ]);
         }
+    }
+}
+/**
+ * ثبت کمپین تأییدشده در Telegram Ads
+ */
+private function handleTelegramAdsCallback(
+    array $callbackQuery,
+    TelegramService $telegramService
+): void {
+    $callbackId = (string) ($callbackQuery['id'] ?? '');
+$fromId = (string) ($callbackQuery['from']['id'] ?? '');
+$callbackMessage = $callbackQuery['message'] ?? [];
+$callbackChatId = (string) ($callbackMessage['chat']['id'] ?? '');
+$chatType = $callbackMessage['chat']['type'] ?? '';
+$adminId = (string) config('services.telegram.admin_id');
+$data = $callbackQuery['data'] ?? '';
+
+    if (!$callbackId) {
+        return;
+    }
+
+   if (
+    !$adminId ||
+    $fromId !== $adminId ||
+    $callbackChatId !== $adminId ||
+    $chatType !== 'private'
+) {
+        $telegramService->answerCallbackQuery(
+            $callbackId,
+            '⛔ دسترسی غیرمجاز.'
+        );
+
+        return;
+    }
+
+    if (!preg_match('/^telegram_ads_register_(\d+)$/', $data, $matches)) {
+        $telegramService->answerCallbackQuery(
+            $callbackId,
+            'درخواست نامعتبر است.'
+        );
+
+        return;
+    }
+
+    $campaignId = (int) $matches[1];
+    $record = null;
+
+    try {
+        // رزرو ثبت کمپین و جلوگیری از کلیک هم‌زمان
+        $reservation = DB::transaction(function () use ($campaignId) {
+
+            $campaign = AdCampaign::whereKey($campaignId)
+                ->lockForUpdate()
+                ->first();
+
+            if (!$campaign || $campaign->status !== 'approved') {
+                return ['state' => 'not_approved'];
+            }
+
+            $existing = TelegramAdsAd::where(
+                'ad_campaign_id',
+                $campaignId
+            )->lockForUpdate()->first();
+
+            if ($existing && $existing->telegram_ad_id) {
+                return ['state' => 'already_registered'];
+            }
+
+            if ($existing && $existing->status === 'creating') {
+                return ['state' => 'processing'];
+            }
+
+            if (!$existing) {
+                $existing = TelegramAdsAd::create([
+                    'ad_campaign_id' => $campaignId,
+                    'placement' => 'pending',
+                    'status' => 'creating',
+                ]);
+            } else {
+                $existing->update([
+                    'status' => 'creating',
+                    'last_error' => null,
+                ]);
+            }
+
+            return [
+                'state' => 'ready',
+                'record_id' => $existing->id,
+            ];
+        });
+
+        if ($reservation['state'] === 'not_approved') {
+            $telegramService->answerCallbackQuery(
+                $callbackId,
+                'ابتدا باید کمپین تأیید شود.'
+            );
+
+            return;
+        }
+
+        if ($reservation['state'] === 'already_registered') {
+            $telegramService->answerCallbackQuery(
+                $callbackId,
+                'این کمپین قبلاً در تلگرام ادز ثبت شده است.'
+            );
+
+            return;
+        }
+
+        if ($reservation['state'] === 'processing') {
+            $telegramService->answerCallbackQuery(
+                $callbackId,
+                'درخواست ثبت این کمپین در حال پردازش است.'
+            );
+
+            return;
+        }
+
+        $record = TelegramAdsAd::findOrFail(
+            $reservation['record_id']
+        );
+
+        $campaign = AdCampaign::with([
+            'targets',
+            'keywords',
+        ])->findOrFail($campaignId);
+
+        $adsService = app(TelegramAdsService::class);
+
+        // ساخت اطلاعات تبلیغ و آپلود تصویر در صورت نیاز
+        $payload = $adsService->buildCreateAdPayload($campaign);
+
+        $record->update([
+            'placement' => $payload['placement'],
+            'cpm' => $payload['cpm'],
+        ]);
+
+        // ثبت تبلیغ با کلید یکتا برای جلوگیری از ثبت تکراری
+        $result = $adsService->request(
+            'createAd',
+            $payload,
+            'ads-bama-campaign-' . $campaignId
+        );
+
+        $telegramAdId = $result['ad_id'] ?? null;
+
+        if (
+            $telegramAdId === null ||
+            (string) $telegramAdId === ''
+        ) {
+            throw new \RuntimeException(
+                'شناسه تبلیغ از Telegram Ads دریافت نشد.'
+            );
+        }
+
+        // ذخیره پاسخ واقعی تلگرام
+        $record->update([
+            'telegram_ad_id' => (string) $telegramAdId,
+            'status' => (string) ($result['status'] ?? 'unknown'),
+            'api_response' => $result,
+            'last_error' => null,
+        ]);
+
+        $telegramService->answerCallbackQuery(
+            $callbackId,
+            '✅ تبلیغ ثبت شد و در حالت توقف باقی می‌ماند.'
+        );
+
+    } catch (Throwable $e) {
+
+        if ($record) {
+            $record->update([
+                'status' => 'error',
+                'last_error' => $e->getMessage(),
+            ]);
+        }
+
+        Log::error('Telegram Ads campaign registration failed', [
+            'campaign_id' => $campaignId,
+            'error' => $e->getMessage(),
+        ]);
+
+        $telegramService->answerCallbackQuery(
+            $callbackId,
+            '❌ ثبت تبلیغ ناموفق بود: ' . mb_substr($e->getMessage(), 0, 150)
+        );
     }
 }
 

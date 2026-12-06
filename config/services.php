@@ -40,5 +40,9 @@ return [
     'webhook_secret' => env('TELEGRAM_WEBHOOK_SECRET'),
     'admin_id' => env('TELEGRAM_ADMIN_ID'),
 ],
+'telegram_ads' => [
+    'token' => env('TELEGRAM_ADS_API_TOKEN'),
+    'base_url' => 'https://promoteapi.telegram.org',
+],
 
 ];

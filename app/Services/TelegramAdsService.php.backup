@@ -1,0 +1,355 @@
+<?php
+
+namespace App\Services;
+
+use App\Models\AdCampaign;
+use Illuminate\Support\Facades\Http;
+use Illuminate\Support\Facades\Storage;
+use RuntimeException;
+
+class TelegramAdsService
+{
+    private string $baseUrl;
+    private string $token;
+
+    public function __construct()
+    {
+        $this->baseUrl = rtrim(
+            config('services.telegram_ads.base_url'),
+            '/'
+        );
+
+        $this->token = (string) config('services.telegram_ads.token');
+
+        if (empty($this->token)) {
+            throw new RuntimeException(
+                'Telegram Ads API token is not configured.'
+            );
+        }
+    }
+
+    /**
+     * ساخت اطلاعات موردنیاز createAd بدون ارسال درخواست به API
+     */
+    public function buildCreateAdPayload(AdCampaign $campaign): array
+    {
+        $campaign->loadMissing(['targets', 'keywords']);
+
+        $title = trim((string) $campaign->title);
+
+        if ($title === '' || strlen($title) > 128) {
+            throw new RuntimeException(
+                'عنوان کمپین باید بین ۱ تا ۱۲۸ بایت باشد.'
+            );
+        }
+
+        $targetRows = $campaign->targets;
+
+        if ($targetRows->isEmpty()) {
+            throw new RuntimeException(
+                'برای این کمپین هیچ مخاطبی ثبت نشده است.'
+            );
+        }
+
+        $payload = [
+            'title' => $title,
+            'is_paused' => true,
+            'return_target' => true,
+        ];
+
+        switch ($campaign->target_type) {
+            case 'channel':
+                $channelIds = $targetRows
+                    ->where('target_type', 'channel')
+                    ->pluck('target_username')
+                    ->filter()
+                    ->unique()
+                    ->values()
+                    ->all();
+
+                if (empty($channelIds) || count($channelIds) > 100) {
+                    throw new RuntimeException(
+                        'فهرست کانال‌های هدف معتبر نیست.'
+                    );
+                }
+
+                $payload['placement'] = 'channel_post';
+                $payload['target'] = [
+                    'type' => 'channels',
+                    'channel_ids' => $channelIds,
+                ];
+
+                $payload['promote_url'] = $this->normalizePromoteUrl(
+                    $campaign->destination_url
+                );
+
+                $payload['text'] = preg_replace('/\s+/u', ' ', trim((string) $campaign->ad_text));
+
+                if (
+                    $payload['text'] === '' ||
+                    mb_strlen($payload['text']) > 160
+                ) {
+                    throw new RuntimeException(
+                        'متن تبلیغ باید بین ۱ تا ۱۶۰ کاراکتر باشد.'
+                    );
+                }
+
+                // تصویر کانال در مرحله بعد بارگذاری و به photo_id تبدیل می‌شود.
+               if (!empty($campaign->image_path)) {
+    $payload['photo_id'] = $this->uploadAdPhoto($campaign);
+    $payload['cpm'] = 0.18;
+} else {
+    $payload['cpm'] = 0.1;
+}
+
+break;
+            case 'bot':
+                $botIds = $targetRows
+                    ->where('target_type', 'bot')
+                    ->pluck('target_username')
+                    ->filter()
+                    ->unique()
+                    ->values()
+                    ->all();
+
+                if (empty($botIds) || count($botIds) > 100) {
+                    throw new RuntimeException(
+                        'فهرست ربات‌های هدف معتبر نیست.'
+                    );
+                }
+
+                $payload['placement'] = 'bot_banner';
+                $payload['target'] = [
+                    'type' => 'bots',
+                    'bot_ids' => $botIds,
+                ];
+
+                $payload['promote_url'] = $this->normalizePromoteUrl(
+                    $campaign->destination_url
+                );
+
+                $payload['text'] = preg_replace('/\s+/u', ' ', trim((string) $campaign->ad_text));
+
+                if (
+                    $payload['text'] === '' ||
+                    mb_strlen($payload['text']) > 160
+                ) {
+                    throw new RuntimeException(
+                        'متن تبلیغ باید بین ۱ تا ۱۶۰ کاراکتر باشد.'
+                    );
+                }
+
+                // Telegram Ads برای bot_banner عکس کمپین را نمی‌پذیرد.
+                $payload['cpm'] = 0.1;
+                break;
+
+            case 'search':
+                $keywords = $campaign->keywords
+                    ->pluck('keyword')
+                    ->map(fn ($keyword) => trim((string) $keyword))
+                    ->filter()
+                    ->unique()
+                    ->values()
+                    ->all();
+
+                if (empty($keywords) || count($keywords) > 10) {
+                    throw new RuntimeException(
+                        'تعداد کلمات کلیدی باید بین ۱ تا ۱۰ باشد.'
+                    );
+                }
+
+                $destination = $targetRows->first();
+
+                if (!$destination || !in_array(
+                    $destination->target_type,
+                    ['channel', 'bot'],
+                    true
+                )) {
+                    throw new RuntimeException(
+                        'مقصد تبلیغ جست‌وجو معتبر نیست.'
+                    );
+                }
+
+                $payload['placement'] = 'search_result';
+                $payload['target'] = [
+                    'type' => 'search',
+                    'search_queries' => $keywords,
+                ];
+
+                $payload['promote_url'] = $this->normalizePromoteUrl(
+                    $destination->target_username
+                );
+
+                $payload['cpm'] = 0.1;
+                break;
+
+            default:
+                throw new RuntimeException(
+                    'نوع کمپین برای Telegram Ads پشتیبانی نمی‌شود.'
+                );
+        }
+
+        return $payload;
+    }
+
+    /**
+     * تبدیل @username به لینک تلگرام
+     */
+    private function normalizePromoteUrl(?string $value): string
+    {
+        $value = trim((string) $value);
+
+        if ($value === '') {
+            throw new RuntimeException(
+                'لینک مقصد تبلیغ مشخص نشده است.'
+            );
+        }
+
+        if (preg_match('/^@[a-zA-Z0-9_]{5,32}$/', $value)) {
+            $value = 'https://t.me/' . ltrim($value, '@');
+        }
+
+        if (
+            strlen($value) > 256 ||
+            !filter_var($value, FILTER_VALIDATE_URL) ||
+            !in_array(parse_url($value, PHP_URL_SCHEME), ['http', 'https'], true)
+        ) {
+            throw new RuntimeException(
+                'لینک مقصد تبلیغ معتبر نیست.'
+            );
+        }
+
+        return $value;
+    }
+    
+    /**
+     * آپلود تصویر کمپین در Telegram Ads و دریافت photo_id
+     */
+    public function uploadAdPhoto(AdCampaign $campaign): string
+    {
+        if (empty($campaign->image_path)) {
+            throw new RuntimeException('تصویری برای این کمپین ثبت نشده است.');
+        }
+
+        $disk = Storage::disk('public');
+        $filePath = $disk->path($campaign->image_path);
+
+        if (!is_file($filePath) || !is_readable($filePath)) {
+            throw new RuntimeException('فایل تصویر کمپین در سرور پیدا نشد.');
+        }
+
+        $fileSize = filesize($filePath);
+
+        if ($fileSize === false || $fileSize > 5 * 1024 * 1024) {
+            throw new RuntimeException('حجم تصویر نباید بیشتر از ۵ مگابایت باشد.');
+        }
+
+        $imageInfo = @getimagesize($filePath);
+
+        if (!$imageInfo) {
+            throw new RuntimeException('فایل تصویر معتبر نیست.');
+        }
+
+        $mime = $imageInfo['mime'] ?? '';
+
+        if (!in_array($mime, ['image/jpeg', 'image/png'], true)) {
+            throw new RuntimeException('فرمت تصویر باید JPEG یا PNG باشد.');
+        }
+
+        $width = (int) $imageInfo[0];
+        $height = (int) $imageInfo[1];
+
+        if ($width < 640) {
+            throw new RuntimeException('عرض تصویر باید حداقل ۶۴۰ پیکسل باشد.');
+        }
+
+        if (abs(($width / $height) - (16 / 9)) > 0.01) {
+            throw new RuntimeException(
+                'نسبت تصویر باید ۱۶:۹ باشد. تصویر را اصلاح و دوباره بارگذاری کنید.'
+            );
+        }
+
+        $file = fopen($filePath, 'rb');
+
+        if ($file === false) {
+            throw new RuntimeException('باز کردن فایل تصویر امکان‌پذیر نیست.');
+        }
+
+        try {
+            $response = Http::withToken($this->token)
+                ->acceptJson()
+                ->timeout(60)
+                ->attach('file', $file, basename($filePath))
+                ->post($this->baseUrl . '/uploadAdPhoto');
+
+            $response->throw();
+
+            $data = $response->json();
+
+            if (!is_array($data) || !($data['ok'] ?? false)) {
+                $error = $data['error']
+                    ?? $data['description']
+                    ?? 'Unknown API error';
+
+                throw new RuntimeException(
+                    'Telegram Ads photo upload error: ' . $error
+                );
+            }
+
+            $result = $data['result'] ?? [];
+            $photoId = $result['photo_id'] ?? null;
+
+            if (!is_string($photoId) || $photoId === '') {
+                throw new RuntimeException(
+                    'Telegram Ads شناسه photo_id را برنگرداند.'
+                );
+            }
+
+            return $photoId;
+        } finally {
+            fclose($file);
+        }
+    }
+
+
+    /**
+     * ارسال درخواست به Telegram Ads API
+     */
+        public function request(
+        string $method,
+        array $payload = [],
+        ?string $idempotencyKey = null
+    ): array {
+        $request = Http::baseUrl($this->baseUrl)
+            ->withToken($this->token)
+            ->acceptJson()
+            ->asJson()
+            ->timeout(60);
+
+        if ($idempotencyKey !== null) {
+            $request = $request->withHeaders([
+                'Idempotency-Key' => $idempotencyKey,
+            ]);
+        }
+
+        $response = $request->post(
+            '/' . ltrim($method, '/'),
+            $payload
+        );
+
+        $data = $response->json();
+
+        if (!$response->successful() || !is_array($data) || !($data['ok'] ?? false)) {
+            $error = $data['error']
+                ?? $data['description']
+                ?? $response->body()
+                ?? 'Unknown API error';
+
+            throw new RuntimeException(
+                'Telegram Ads API error: ' . $error
+            );
+        }
+
+        return $data['result'] ?? [];
+    }
+}

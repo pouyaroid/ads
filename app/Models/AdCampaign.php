@@ -53,5 +53,9 @@ class AdCampaign extends Model
 {
     return $this->hasOne(AdCampaignReport::class, 'campaign_id');
 }
+public function telegramAdsAd(): HasOne
+{
+    return $this->hasOne(TelegramAdsAd::class, 'ad_campaign_id');
+}
 }
 
