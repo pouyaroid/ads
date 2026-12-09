@@ -6,6 +6,7 @@ use App\Models\Wallet;
 use App\Models\AdCampaign;
 use App\Services\TelegramMiniAppService;
 use App\Models\Channel;
+use App\Models\TelegramUser;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use RuntimeException;
@@ -16,14 +17,36 @@ class TelegramMiniAppController extends Controller
     Request $request,
     TelegramMiniAppService $telegramMiniAppService
 ): JsonResponse {
-    $request->validate([
-        'init_data' => ['required', 'string'],
-    ]);
-
     try {
+    if ($request->filled('init_data')) {
+
+        $request->validate([
+            'init_data' => ['required', 'string'],
+        ]);
+
+        // احراز هویت اولیه با اطلاعات معتبر تلگرام
         $user = $telegramMiniAppService->authenticate(
             $request->input('init_data')
         );
+
+        // ایجاد نشست امن و ذخیره شناسه کاربر
+        $request->session()->regenerate();
+        $request->session()->put('telegram_user_id', $user->id);
+
+    } else {
+
+        // ورود با نشست قبلی
+        $user = TelegramUser::find(
+            $request->session()->get('telegram_user_id')
+        );
+
+        if (!$user) {
+            return response()->json([
+                'success' => false,
+                'message' => 'نشست شما معتبر نیست. لطفاً از طریق تلگرام وارد شوید.',
+            ], 401);
+        }
+    }
 
         $wallet = Wallet::firstOrCreate(
             ['telegram_user_id' => $user->id],
@@ -91,7 +114,7 @@ public function campaigns(
     TelegramMiniAppService $telegramMiniAppService
 ): JsonResponse {
     $request->validate([
-        'init_data' => ['required', 'string'],
+        'init_data' => ['nullable', 'string'],
         'status' => [
             'nullable',
             'in:all,draft,pending,approved,active,completed,rejected',
@@ -100,9 +123,8 @@ public function campaigns(
     ]);
 
     try {
-        $user = $telegramMiniAppService->authenticate(
-            $request->input('init_data')
-        );
+        $user = $telegramMiniAppService->authenticateRequest($request);
+       
 
         $query = AdCampaign::where(
             'telegram_user_id',
@@ -184,13 +206,11 @@ public function campaigns(
         TelegramMiniAppService $telegramMiniAppService
     ): JsonResponse {
         $request->validate([
-            'init_data' => ['required', 'string'],
+            'init_data' => ['nullable', 'string'],
         ]);
 
         try {
-            $telegramMiniAppService->authenticate(
-                $request->input('init_data')
-            );
+           $telegramMiniAppService->authenticateRequest($request);
 
             $channels = Channel::where('is_active', true)
                 ->orderBy('category')
@@ -235,16 +255,13 @@ public function campaigns(
         TelegramMiniAppService $telegramMiniAppService
     ): JsonResponse {
         $request->validate([
-            'init_data' => ['required', 'string'],
+            'init_data' => ['nullable', 'string'],
             'page' => ['nullable', 'integer', 'min:1'],
         ]);
 
         try {
             // احراز هویت مجدد کاربر تلگرام
-            $user = $telegramMiniAppService->authenticate(
-                $request->input('init_data')
-            );
-
+           $user = $telegramMiniAppService->authenticateRequest($request);
             // فقط کیف پول متعلق به همین کاربر
             $wallet = Wallet::where('telegram_user_id', $user->id)
                 ->first();

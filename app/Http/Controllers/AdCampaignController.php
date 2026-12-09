@@ -24,7 +24,7 @@ public function store(
     $isSearch = $request->input('target_type') === 'search';
 
     $rules = [
-        'init_data' => ['required', 'string'],
+        'init_data' => ['nullable', 'string'],
         'title' => ['required', 'string', 'min:3', 'max:100'],
 
         'target_type' => ['required', 'in:channel,bot,search'],
@@ -76,9 +76,7 @@ public function store(
 
     try {
 
-        $user = $telegramMiniAppService->authenticate(
-            $validated['init_data']
-        );
+        $user = $telegramMiniAppService->authenticateRequest($request);
 
         $imagePath = null;
 
@@ -170,14 +168,12 @@ public function show(
     TelegramMiniAppService $telegramMiniAppService
 ): JsonResponse {
     $validated = $request->validate([
-        'init_data' => ['required', 'string'],
+        'init_data' => ['nullable', 'string'],
         'campaign_id' => ['required', 'integer', 'min:1'],
     ]);
 
     try {
-        $user = $telegramMiniAppService->authenticate(
-            $validated['init_data']
-        );
+       $user = $telegramMiniAppService->authenticateRequest($request);
 
         $campaign = AdCampaign::whereKey($validated['campaign_id'])
             ->where('telegram_user_id', $user->id)
@@ -225,7 +221,7 @@ public function update(
     $isSearch = $request->input('target_type') === 'search';
 
     $rules = [
-        'init_data' => ['required', 'string'],
+        'init_data' => ['nullable', 'string'],
         'campaign_id' => ['required', 'integer', 'min:1'],
         'title' => ['required', 'string', 'min:3', 'max:100'],
 
@@ -277,10 +273,7 @@ public function update(
 
     try {
 
-        $user = $telegramMiniAppService->authenticate(
-            $validated['init_data']
-        );
-
+      $user = $telegramMiniAppService->authenticateRequest($request);
         $campaign = AdCampaign::whereKey($validated['campaign_id'])
             ->where('telegram_user_id', $user->id)
             ->where('status', 'draft')
@@ -403,15 +396,13 @@ public function update(
     TelegramService $telegramService
 ): JsonResponse {
     $validated = $request->validate([
-        'init_data' => ['required', 'string'],
+        'init_data' => ['nullable', 'string'],
         'campaign_id' => ['required', 'integer', 'min:1'],
         'budget' => ['required', 'integer', 'min:500000'],
     ]);
 
     try {
-        $user = $telegramMiniAppService->authenticate(
-            $validated['init_data']
-        );
+        $user = $telegramMiniAppService->authenticateRequest($request);
 
         $result = DB::transaction(function () use ($validated, $user) {
             $campaign = AdCampaign::whereKey($validated['campaign_id'])

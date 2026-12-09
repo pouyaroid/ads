@@ -3,6 +3,7 @@
 namespace App\Services;
 
 use App\Models\TelegramUser;
+use Illuminate\Http\Request;
 use RuntimeException;
 
 class TelegramMiniAppService
@@ -101,4 +102,38 @@ class TelegramMiniAppService
 
         return $user->fresh();
     }
+    /**
+ * احراز هویت با Session یا اطلاعات اولیه تلگرام
+ */
+public function authenticateRequest(Request $request): TelegramUser
+{
+    // ابتدا نشست قبلی را بررسی می‌کنیم
+    $userId = $request->session()->get('telegram_user_id');
+
+    if ($userId) {
+        $user = TelegramUser::find($userId);
+
+        if ($user) {
+            return $user;
+        }
+    }
+
+    // اگر نشست وجود ندارد، اطلاعات تلگرام لازم است
+    $initData = $request->input('init_data');
+
+    if (!is_string($initData) || $initData === '') {
+        throw new RuntimeException(
+            'نشست معتبر نیست؛ لطفاً ابتدا از طریق تلگرام وارد شوید.'
+        );
+    }
+
+    // اعتبارسنجی واقعی امضای تلگرام
+    $user = $this->authenticate($initData);
+
+    // ایجاد نشست پس از احراز هویت موفق
+    $request->session()->regenerate();
+    $request->session()->put('telegram_user_id', $user->id);
+
+    return $user;
+}
 }

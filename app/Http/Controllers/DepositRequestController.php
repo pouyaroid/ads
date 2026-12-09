@@ -16,14 +16,12 @@ class DepositRequestController extends Controller
         TelegramMiniAppService $telegramMiniAppService
     ) {
         $request->validate([
-            'init_data' => ['required', 'string'],
+            'init_data' => ['nullable', 'string'],
             'amount' => ['required', 'integer', 'min:500000'],
         ]);
 
         try {
-            $user = $telegramMiniAppService->authenticate(
-                $request->input('init_data')
-            );
+            $user = $telegramMiniAppService->authenticateRequest($request);
         } catch (RuntimeException $e) {
             return response()->json([
                 'success' => false,
@@ -72,4 +70,3 @@ class DepositRequestController extends Controller
         ]);
     }
 }
-

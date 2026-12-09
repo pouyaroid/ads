@@ -151,6 +151,41 @@ class TelegramBotController extends Controller
                 return response()->json(['ok' => true]);
             }
         }
+        
+// سوالات متداول و قوانین
+if (isset($message['text']) && trim($message['text']) === '❓ سوالات متداول و قوانین') {
+    $telegramService->sendMessage(
+        $chatId,
+        "❓ سوالات متداول و قوانین ادز با ما\n\n"
+        . "🔹 چطور تبلیغ ثبت کنم؟\n"
+        . "از طریق ربات وارد پنل تبلیغات شوید و کمپین موردنظر خود را ثبت کنید.\n\n"
+        . "🔹 حداقل بودجه تبلیغات چقدر است؟\n"
+        . "حداقل بودجه شروع کمپین ۵۰۰ هزار تومان است.\n\n"
+        . "🔹 با این بودجه چقدر بازدید می‌گیرم؟\n"
+        . "میزان بازدید به نوع تبلیغ، کلمات کلیدی و شرایط کمپین بستگی دارد و مقدار آن می‌تواند متفاوت باشد.\n\n"
+        . "🔹 تبلیغ چه زمانی منتشر می‌شود؟\n"
+        . "پس از ثبت کمپین، درخواست شما بررسی می‌شود و پس از تأیید و طی مراحل لازم، تبلیغ فعال خواهد شد.\n\n"
+        . "🔹 قوانین تبلیغات در ادز با ما چیست؟\n"
+        . "کلیه تبلیغات ارائه‌شده در ادز با ما براساس قوانین و سیاست‌های تبلیغاتی تلگرام بررسی و اجرا می‌شوند. ما متعهد هستیم در تمام مراحل فعالیت خود در چارچوب این قوانین عمل کنیم.\n\n"
+        . "🔹 آیا انتشار همه تبلیغات تضمین شده است؟\n"
+        . "خیر؛ هر تبلیغ باید شرایط و ضوابط تلگرام را داشته باشد و تأیید نهایی آن تابع بررسی و تصمیم تلگرام است.\n\n"
+        . "🔹 چطور با پشتیبانی ارتباط بگیرم؟\n"
+        . "برای راهنمایی، پیگیری کمپین یا طرح سوال، از دکمه زیر با تیم پشتیبانی در ارتباط باشید.",
+        [
+            'inline_keyboard' => [
+                [
+                    [
+                        'text' => '💬 ارتباط با پشتیبانی',
+                        'url' => 'https://t.me/payavpn_sp',
+                    ],
+                ],
+            ],
+        ]
+    );
+
+    return response()->json(['ok' => true]);
+}
+
 
         // دریافت تصویر رسید
         if (!empty($message['photo'])) {
@@ -798,41 +833,58 @@ $telegramService->sendMessage(
                 ]
             );
 
-            $miniAppUrl = rtrim(config('app.url'), '/') . '/mini-app';
 
-// حذف کیبورد قبلی
+$miniAppUrl = rtrim(config('app.url'), '/') . '/mini-app';
+
+// تنظیم دکمه ورود به مینی‌اپ
+try {
+    $telegramService->setChatMenuButton(
+        $chatId,
+        'ورود',
+        $miniAppUrl
+    );
+} catch (Throwable $e) {
+    Log::error('Mini App menu button setup failed', [
+        'telegram_id' => $telegramId,
+        'error' => $e->getMessage(),
+    ]);
+}
+
+// پیام تأیید شماره همراه با دکمه ورود
 $telegramService->sendMessage(
     $chatId,
-    "✅ شماره موبایل شما با موفقیت تأیید شد."
-);
-
-// تنظیم دکمه ورود در منوی اصلی تلگرام
-$telegramService->setChatMenuButton(
-    $chatId,
-    'ورود به پنل',
-    $miniAppUrl
-);
-
-// نمایش کیبورد ثابت ورود به پنل
-$telegramService->sendMessage(
-    $chatId,
-    "حساب شما فعال شد. برای ورود به پنل تبلیغات از دکمه پایین استفاده کنید.",
+    "✅ شماره موبایل شما با موفقیت تأیید شد.\n\n🎉 حساب شما فعال شد!\nبرای ورود به پنل تبلیغات از دکمه زیر استفاده کنید.",
     [
-        'keyboard' => [
+        'inline_keyboard' => [
             [
                 [
-                    'text' => '🚀 ورود به پنل تبلیغات',
+                    'text' => '🚀 ورود به مینی‌اپ',
                     'web_app' => [
                         'url' => $miniAppUrl,
                     ],
                 ],
             ],
         ],
-        'resize_keyboard' => true,
-        'is_persistent' => true,
     ]
 );
-            return response()->json(['ok' => true]);
+
+// نمایش کیبورد دائمی سوالات متداول و قوانین
+$telegramService->sendMessage(
+    $chatId,
+    "از منوی زیر می‌توانید به سوالات متداول و قوانین دسترسی داشته باشید.",
+    [
+        'keyboard' => [
+            [
+                ['text' => '❓ سوالات متداول و قوانین'],
+            ],
+        ],
+        'resize_keyboard' => true,
+        'one_time_keyboard' => false,
+    ]
+);
+
+return response()->json(['ok' => true]);
+
         }
 
         $telegramService->sendMessage(
@@ -2016,29 +2068,32 @@ if ($callbackData === 'admin_channels_list') {
 }
 
 }
+  
 
-
-
-
-    private function sendContactRequest(int|string $chatId): void
-    {
-        app(TelegramService::class)->sendMessage(
-            $chatId,
-            "سلام 👋\n\nبرای استفاده از سامانه تبلیغات، ابتدا شماره موبایل خود را تأیید کنید.\n\nشماره شما فقط برای احراز هویت حساب استفاده می‌شود.",
-            [
-                'keyboard' => [
+private function sendContactRequest(int|string $chatId): void
+{
+    app(TelegramService::class)->sendMessage(
+        $chatId,
+        "سلام 👋\n\nبرای استفاده از سامانه تبلیغات، ابتدا شماره موبایل خود را تأیید کنید.\n\nشماره شما فقط برای احراز هویت حساب استفاده می‌شود.",
+        [
+            'keyboard' => [
+                [
                     [
-                        [
-                            'text' => '📱 ارسال شماره من',
-                            'request_contact' => true,
-                        ],
+                        'text' => '📱 ارسال شماره من',
+                        'request_contact' => true,
                     ],
                 ],
-                'resize_keyboard' => true,
-                'one_time_keyboard' => true,
-            ]
-        );
-    }
+                [
+                    ['text' => '❓ سوالات متداول و قوانین'],
+                ],
+            ],
+            'resize_keyboard' => true,
+            'one_time_keyboard' => false,
+        ]
+    );
+}
+
+
 
     private function normalizePhone(string $phone): ?string
     {

@@ -2310,28 +2310,14 @@
 <script>
     const statusBox = document.getElementById('status');
 
-    const tg = window.Telegram?.WebApp;
+    const tg = window.Telegram?.WebApp || null;
 
-    if (!tg) {
-        statusBox.classList.add('error');
-        statusBox.innerText =
-            'ارتباط با محیط تلگرام برقرار نشد. لطفاً Mini App را از داخل تلگرام باز کنید و دسترسی به telegram.org را بررسی کنید.';
-
-        throw new Error('Telegram WebApp SDK is not available.');
-    }
-
+if (tg) {
     tg.ready();
     tg.expand();
+}
 
-    const initData = tg.initData;
-
-    if (!initData) {
-        statusBox.classList.add('error');
-        statusBox.innerText =
-            'اطلاعات احراز هویت تلگرام دریافت نشد. Mini App را از داخل ربات باز کنید.';
-
-        throw new Error('Telegram initData is empty.');
-    }
+const initData = tg?.initData || '';
 
     const dashboard = document.getElementById('dashboard');
     const depositPage = document.getElementById('depositPage');
@@ -2385,11 +2371,11 @@
 
     // احراز هویت کاربر
    async function authenticate() {
-    if (!initData) {
-        statusBox.classList.add('error');
-        statusBox.innerText = 'این صفحه باید از داخل تلگرام باز شود.';
-        return;
-    }
+    // if (!initData) {
+    //     statusBox.classList.add('error');
+    //     statusBox.innerText = 'این صفحه باید از داخل تلگرام باز شود.';
+    //     return;
+    
 
     try {
         const response = await fetch('/api/telegram/mini-app/auth', {
@@ -2398,9 +2384,10 @@
                 'Content-Type': 'application/json',
                 'Accept': 'application/json'
             },
-            body: JSON.stringify({
-                init_data: initData
-            })
+          credentials: 'same-origin',
+body: JSON.stringify({
+    init_data: initData || ''
+})
         });
 
         const data = await response.json();
@@ -2558,7 +2545,7 @@ function showDashboard() {
                     'Accept': 'application/json'
                 },
                 body: JSON.stringify({
-                    init_data: initData,
+                    init_data: initData || '',
                     amount: amount
                 })
             });
@@ -2687,7 +2674,7 @@ function showDashboard() {
                     'Accept': 'application/json'
                 },
                 body: JSON.stringify({
-                    init_data: initData,
+                    init_data: initData || '',
                     page: transactionsPageNumber
                 })
             });
@@ -2835,7 +2822,7 @@ async function loadCampaigns(status = 'all') {
                 'Accept': 'application/json'
             },
             body: JSON.stringify({
-                init_data: initData,
+                init_data: initData || '',
                 status: status,
                 page: 1
             })
@@ -3599,7 +3586,7 @@ async function loadRecommendedChannels() {
                 'Accept': 'application/json'
             },
             body: JSON.stringify({
-                init_data: initData
+                init_data: initData || ''
             })
         });
 
@@ -4125,7 +4112,7 @@ publishAdButton.addEventListener('click', async () => {
     try {
         const formData = new FormData();
 
-       formData.append('init_data', initData);
+       formData.append('init_data', initData || '');
 formData.append('title', campaignTitleInput.value.trim());
 formData.append('target_type', selectedTargetType);
 
@@ -4296,7 +4283,7 @@ confirmCampaignBudgetButton.addEventListener('click', async () => {
                     'Accept': 'application/json'
                 },
                 body: JSON.stringify({
-                    init_data: initData,
+                    init_data: initData || '',
                     campaign_id: campaignIdForPublishing,
                     budget: budget
                 })
@@ -4636,7 +4623,7 @@ saveAdDraftButton.addEventListener('click', async () => {
 
         const formData = new FormData();
 
-        formData.append('init_data', initData);
+        formData.append('init_data', initData || '');
         formData.append('target_type', selectedTargetType);
 
         formData.append(
@@ -4757,7 +4744,7 @@ async function openDraftCampaign(campaignId) {
                     'Accept': 'application/json'
                 },
                 body: JSON.stringify({
-                    init_data: initData,
+                    init_data: initData || '',
                     campaign_id: campaignId
                 })
             }
