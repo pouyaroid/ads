@@ -214,4 +214,42 @@ public function sendPhotoFile(
             ], JSON_UNESCAPED_UNICODE),
         ]);
     }
+        /**
+     * دانلود تصویر از تلگرام و ذخیره در فضای عمومی
+     */
+    public function downloadPhoto(string $fileId): string
+    {
+        $file = $this->call('getFile', [
+            'file_id' => $fileId,
+        ]);
+
+        $filePath = $file['result']['file_path'] ?? null;
+
+        if (!$filePath) {
+            throw new RuntimeException('Telegram file path not found.');
+        }
+
+        $url = "https://api.telegram.org/file/bot{$this->token}/{$filePath}";
+
+        $response = Http::timeout(60)->get($url);
+
+        if (!$response->successful()) {
+            throw new RuntimeException('Failed to download Telegram photo.');
+        }
+
+        $extension = strtolower(pathinfo($filePath, PATHINFO_EXTENSION));
+
+        if (!in_array($extension, ['jpg', 'jpeg', 'png', 'webp'], true)) {
+            throw new RuntimeException('Unsupported story image format.');
+        }
+
+        $filename = 'stories/' . \Illuminate\Support\Str::uuid() . '.' . $extension;
+
+        \Illuminate\Support\Facades\Storage::disk('public')->put(
+            $filename,
+            $response->body()
+        );
+
+        return $filename;
+    }
 }

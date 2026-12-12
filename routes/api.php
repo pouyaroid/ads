@@ -34,6 +34,11 @@ Route::post('/telegram/mini-app/channels', [
     TelegramMiniAppController::class,
     'channels'
 ]);
+// Telegram Mini App Stories
+Route::post('/telegram/mini-app/stories', [
+    \App\Http\Controllers\StoryController::class,
+    'index'
+]);
 
 // Telegram Mini App Deposit
 Route::post('/telegram/mini-app/deposit', [

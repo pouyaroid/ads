@@ -12,6 +12,8 @@ use App\Models\Channel;
 use App\Services\TelegramService;
 use App\Models\TelegramAdsAd;
 use App\Services\TelegramAdsService;
+use App\Models\Story;
+use App\Models\StoryItem;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Carbon;
@@ -72,6 +74,11 @@ class TelegramBotController extends Controller
     );
 } elseif (str_starts_with($callbackData, 'admin_channels_')) {
     $this->handleAdminChannelsCallback(
+        $update['callback_query'],
+        $telegramService
+    );
+} elseif (str_starts_with($callbackData, 'admin_stories_')) {
+    $this->handleAdminStoriesCallback(
         $update['callback_query'],
         $telegramService
     );
@@ -185,8 +192,67 @@ if (isset($message['text']) && trim($message['text']) === '❓ سوالات مت
 
     return response()->json(['ok' => true]);
 }
+       // دریافت تصاویر استوری توسط مدیر
+$storyAdminId = (string) config('services.telegram.admin_id');
 
+if (
+    $storyAdminId &&
+    (string) $telegramId === $storyAdminId &&
+    (string) $chatId === $storyAdminId &&
+    ($message['chat']['type'] ?? '') === 'private' &&
+    !empty($message['photo']) &&
+    Cache::has('admin_stories_upload_' . $storyAdminId)
+) {
+    $storyId = Cache::get('admin_stories_upload_' . $storyAdminId);
 
+    try {
+        $photos = $message['photo'];
+        $photo = end($photos);
+        $fileId = $photo['file_id'] ?? null;
+
+        if (!$fileId) {
+            throw new \RuntimeException('Telegram photo file_id is missing.');
+        }
+
+        $imagePath = $telegramService->downloadPhoto($fileId);
+
+        $story = Story::find($storyId);
+
+        if (!$story) {
+            Cache::forget('admin_stories_upload_' . $storyAdminId);
+            throw new \RuntimeException('Story not found.');
+        }
+
+        $nextImageOrder = (int) $story->items()->max('sort_order') + 1;
+
+        $story->items()->create([
+            'image_path' => $imagePath,
+            'sort_order' => $nextImageOrder,
+        ]);
+
+        $imageCount = $story->items()->count();
+
+        $telegramService->sendMessage(
+            $chatId,
+            "✅ تصویر شماره {$imageCount} به استوری اضافه شد.\n\n"
+            . "برای افزودن تصاویر بیشتر، عکس بعدی را ارسال کن.\n"
+            . "برای پایان، کلمه «پایان» را بفرست."
+        );
+
+    } catch (Throwable $e) {
+        Log::error('Story image upload failed', [
+            'story_id' => $storyId,
+            'error' => $e->getMessage(),
+        ]);
+
+        $telegramService->sendMessage(
+            $chatId,
+            '❌ ذخیره تصویر انجام نشد. لطفاً دوباره تلاش کن.'
+        );
+    }
+
+    return response()->json(['ok' => true]);
+}
         // دریافت تصویر رسید
         if (!empty($message['photo'])) {
             $user = TelegramUser::where('telegram_id', $telegramId)->first();
@@ -327,6 +393,154 @@ if (isset($message['text']) && trim($message['text']) === '❓ سوالات مت
 
             return response()->json(['ok' => true]);
         }
+                // پایان دریافت تصاویر استوری
+        $storyAdminId = (string) config('services.telegram.admin_id');
+
+        if (
+            $storyAdminId &&
+            (string) $telegramId === $storyAdminId &&
+            (string) $chatId === $storyAdminId &&
+            ($message['chat']['type'] ?? '') === 'private' &&
+            isset($message['text']) &&
+            trim($message['text']) === 'پایان'
+        ) {
+            $storyId = Cache::get('admin_stories_upload_' . $storyAdminId);
+
+            if (!$storyId) {
+                $telegramService->sendMessage(
+                    $chatId,
+                    '❌ در حال حاضر استوری در حال ساختی وجود ندارد.'
+                );
+
+                return response()->json(['ok' => true]);
+            }
+
+            $story = Story::with('items')->find($storyId);
+
+            Cache::forget('admin_stories_upload_' . $storyAdminId);
+
+            if (!$story || $story->items->isEmpty()) {
+                if ($story) {
+                    $story->delete();
+                }
+
+                $telegramService->sendMessage(
+                    $chatId,
+                    '❌ هیچ تصویری برای استوری ثبت نشده بود؛ ساخت استوری لغو شد.'
+                );
+
+                return response()->json(['ok' => true]);
+            }
+
+                       Cache::put(
+                'admin_stories_details_' . $storyAdminId,
+                [
+                    'story_id' => $story->id,
+                    'step' => 'title',
+                ],
+                now()->addMinutes(30)
+            );
+
+            $telegramService->sendMessage(
+                $chatId,
+                "✅ دریافت تصاویر استوری تمام شد.\n\n"
+                . "تعداد تصاویر: " . $story->items->count() . "\n\n"
+                . "حالا عنوان استوری را ارسال کن.\n"
+                . "برای بدون عنوان گذاشتن، «رد کردن» را بفرست."
+            );
+
+            return response()->json(['ok' => true]);
+        }
+        // دریافت عنوان و توضیحات استوری
+        $detailsAdminId = (string) config('services.telegram.admin_id');
+
+        if (
+            $detailsAdminId &&
+            (string) $telegramId === $detailsAdminId &&
+            (string) $chatId === $detailsAdminId &&
+            ($message['chat']['type'] ?? '') === 'private' &&
+            isset($message['text'])
+        ) {
+            $detailsKey = 'admin_stories_details_' . $detailsAdminId;
+            $details = Cache::get($detailsKey);
+
+            if ($details) {
+                $story = Story::find($details['story_id'] ?? 0);
+
+                if (!$story) {
+                    Cache::forget($detailsKey);
+
+                    $telegramService->sendMessage(
+                        $chatId,
+                        '❌ استوری موردنظر پیدا نشد.'
+                    );
+
+                    return response()->json(['ok' => true]);
+                }
+
+                $text = trim($message['text']);
+
+                if (($details['step'] ?? '') === 'title') {
+                    $story->update([
+                        'title' => $text === 'رد کردن' ? null : $text,
+                    ]);
+
+                    Cache::put(
+                        $detailsKey,
+                        [
+                            'story_id' => $story->id,
+                            'step' => 'description',
+                        ],
+                        now()->addMinutes(30)
+                    );
+
+                    $telegramService->sendMessage(
+                        $chatId,
+                        "عنوان استوری ثبت شد.\n\n"
+                        . "حالا توضیحات استوری را ارسال کن.\n"
+                        . "برای بدون توضیحات گذاشتن، «رد کردن» را بفرست."
+                    );
+
+                    return response()->json(['ok' => true]);
+                }
+
+                if (($details['step'] ?? '') === 'description') {
+                    $story->update([
+                        'description' => $text === 'رد کردن' ? null : $text,
+                    ]);
+
+                    Cache::forget($detailsKey);
+
+                                      $telegramService->sendMessage(
+                        $chatId,
+                        "✅ اطلاعات استوری با موفقیت ثبت شد.\n\n"
+                        . "عنوان: " . ($story->title ?: 'بدون عنوان') . "\n"
+                        . "توضیحات: " . ($story->description ?: 'بدون توضیحات') . "\n"
+                        . "تعداد تصاویر: " . $story->items()->count() . "\n\n"
+                        . "استوری فعلاً غیرفعال است.\n"
+                        . "برای نمایش آن در مینی‌اپ، دکمه فعال‌سازی را بزن.",
+                        [
+                            'inline_keyboard' => [
+                                [
+                                    [
+                                        'text' => '🟢 فعال‌سازی استوری',
+                                        'callback_data' => 'admin_stories_activate_' . $story->id,
+                                    ],
+                                ],
+                                [
+                                    [
+                                        'text' => '📖 بازگشت به مدیریت استوری‌ها',
+                                        'callback_data' => 'admin_stories_list',
+                                    ],
+                                ],
+                            ],
+                        ]
+                    );
+
+                    return response()->json(['ok' => true]);
+                }
+            }
+        }        
         
  // دریافت اطلاعات گزارش کمپین توسط مدیر
 $reportAdminId = (string) config('services.telegram.admin_id');
@@ -698,11 +912,17 @@ if (
         ],
     ],
     [
-        [
-            'text' => '📢 مدیریت بانک کانال‌ها',
-            'callback_data' => 'admin_channels_list',
-        ],
+    [
+        'text' => '📢 مدیریت بانک کانال‌ها',
+        'callback_data' => 'admin_channels_list',
     ],
+],
+[
+    [
+        'text' => '📖 مدیریت استوری‌ها',
+        'callback_data' => 'admin_stories_list',
+    ],
+],
 ],
         ]
     );
@@ -2068,13 +2288,346 @@ if ($callbackData === 'admin_channels_list') {
 }
 
 }
-  
+/**
+ * مدیریت استوری‌ها
+ */
+private function handleAdminStoriesCallback(
+    array $callbackQuery,
+    TelegramService $telegramService
+): void {
+    $callbackId = (string) ($callbackQuery['id'] ?? '');
+    $fromId = (string) ($callbackQuery['from']['id'] ?? '');
+    $callbackMessage = $callbackQuery['message'] ?? [];
+    $callbackChatId = (string) ($callbackMessage['chat']['id'] ?? '');
+    $chatType = $callbackMessage['chat']['type'] ?? '';
+    $adminId = (string) config('services.telegram.admin_id');
+    $callbackData = (string) ($callbackQuery['data'] ?? '');
+
+    if (
+        !$adminId ||
+        $fromId !== $adminId ||
+        $callbackChatId !== $adminId ||
+        $chatType !== 'private'
+    ) {
+        return;
+    }
+
+    $telegramService->answerCallbackQuery($callbackId);
+
+    if ($callbackData === 'admin_stories_back') {
+        $telegramService->sendMessage(
+            $callbackChatId,
+            '🛠 پنل مدیریت',
+            [
+                'inline_keyboard' => [
+                    [
+                        [
+                            'text' => '👥 مدیریت کاربران',
+                            'callback_data' => 'admin_users_list_1',
+                        ],
+                    ],
+                    [
+                        [
+                            'text' => '📢 مدیریت بانک کانال‌ها',
+                            'callback_data' => 'admin_channels_list',
+                        ],
+                    ],
+                    [
+                        [
+                            'text' => '📖 مدیریت استوری‌ها',
+                            'callback_data' => 'admin_stories_list',
+                        ],
+                    ],
+                ],
+            ]
+        );
+
+        return;
+    }
+
+    if ($callbackData === 'admin_stories_list') {
+        $telegramService->sendMessage(
+            $callbackChatId,
+            "📖 مدیریت استوری‌ها\n\nلطفاً یکی از گزینه‌های زیر را انتخاب کنید:",
+            [
+                'inline_keyboard' => [
+                    [
+                        [
+                            'text' => '➕ افزودن استوری',
+                            'callback_data' => 'admin_stories_add',
+                        ],
+                    ],
+                    [
+                        [
+                            'text' => '📋 مشاهده استوری‌ها',
+                            'callback_data' => 'admin_stories_show',
+                        ],
+                    ],
+                    [
+                        [
+                            'text' => '🔙 بازگشت به پنل مدیریت',
+                            'callback_data' => 'admin_stories_back',
+                        ],
+                    ],
+                ],
+            ]
+        );
+
+        return;
+    }
+            // نمایش فهرست استوری‌ها
+        if ($callbackData === 'admin_stories_show') {
+            $stories = Story::withCount('items')
+                ->orderBy('sort_order')
+                ->orderBy('id')
+                ->get();
+
+            if ($stories->isEmpty()) {
+                $telegramService->sendMessage(
+                    $callbackChatId,
+                    "📋 هنوز هیچ استوری‌ای ساخته نشده است.",
+                    [
+                        'inline_keyboard' => [
+                            [
+                                [
+                                    'text' => '🔙 بازگشت',
+                                    'callback_data' => 'admin_stories_list',
+                                ],
+                            ],
+                        ],
+                    ]
+                );
+
+                return;
+            }
+
+                       $text = "📋 فهرست استوری‌ها\n\n";
+            $keyboard = [];
+
+            foreach ($stories as $index => $story) {
+                $status = $story->is_active ? '🟢 فعال' : '🔴 غیرفعال';
+
+                $text .= ($index + 1) . ". "
+                    . ($story->title ?: 'بدون عنوان') . "\n"
+                    . "وضعیت: {$status}\n"
+                    . "تعداد تصاویر: {$story->items_count}\n"
+                    . "شناسه: {$story->id}\n\n";
+
+                                $keyboard[] = [
+                    [
+                        'text' => $story->is_active
+                            ? '🔴 غیرفعال‌سازی'
+                            : '🟢 فعال‌سازی',
+                        'callback_data' => $story->is_active
+                            ? 'admin_stories_deactivate_' . $story->id
+                            : 'admin_stories_activate_' . $story->id,
+                    ],
+                    [
+                        'text' => '🗑 حذف',
+                        'callback_data' => 'admin_stories_delete_' . $story->id,
+                    ],
+                ];
+            }
+
+            $keyboard[] = [
+                [
+                    'text' => '🔄 بروزرسانی فهرست',
+                    'callback_data' => 'admin_stories_show',
+                ],
+            ];
+
+            $keyboard[] = [
+                [
+                    'text' => '🔙 بازگشت',
+                    'callback_data' => 'admin_stories_list',
+                ],
+            ];
+
+            $telegramService->sendMessage(
+                $callbackChatId,
+                $text,
+                [
+                    'inline_keyboard' => $keyboard,
+                ]
+            );
+
+            return;
+        }
+                // درخواست حذف استوری و تأیید نهایی
+        if (preg_match('/^admin_stories_delete_(\d+)$/', $callbackData, $matches)) {
+            $story = Story::find((int) $matches[1]);
+
+            if (!$story) {
+                $telegramService->sendMessage(
+                    $callbackChatId,
+                    '❌ استوری موردنظر پیدا نشد.'
+                );
+
+                return;
+            }
+
+            $telegramService->sendMessage(
+                $callbackChatId,
+                "⚠️ حذف استوری\n\n"
+                . "عنوان: " . ($story->title ?: 'بدون عنوان') . "\n\n"
+                . "آیا از حذف این استوری و تمام تصاویر آن مطمئن هستی؟",
+                [
+                    'inline_keyboard' => [
+                        [
+                            [
+                                'text' => '🗑 بله، حذف شود',
+                                'callback_data' => 'admin_stories_delete_confirm_' . $story->id,
+                            ],
+                        ],
+                        [
+                            [
+                                'text' => '❌ انصراف',
+                                'callback_data' => 'admin_stories_show',
+                            ],
+                        ],
+                    ],
+                ]
+            );
+
+            return;
+        }
+
+        if (preg_match('/^admin_stories_delete_confirm_(\d+)$/', $callbackData, $matches)) {
+            $story = Story::with('items')->find((int) $matches[1]);
+
+            if (!$story) {
+                $telegramService->sendMessage(
+                    $callbackChatId,
+                    '❌ استوری موردنظر پیدا نشد.'
+                );
+
+                return;
+            }
+
+            foreach ($story->items as $item) {
+                \Illuminate\Support\Facades\Storage::disk('public')
+                    ->delete($item->image_path);
+            }
+
+            $story->delete();
+
+            $telegramService->sendMessage(
+                $callbackChatId,
+                '✅ استوری و تمام تصاویر آن با موفقیت حذف شدند.',
+                [
+                    'inline_keyboard' => [
+                        [
+                            [
+                                'text' => '📋 بازگشت به فهرست استوری‌ها',
+                                'callback_data' => 'admin_stories_show',
+                            ],
+                        ],
+                    ],
+                ]
+            );
+
+            return;
+        }
+                // غیرفعال‌سازی استوری
+        if (preg_match('/^admin_stories_deactivate_(\d+)$/', $callbackData, $matches)) {
+            $story = Story::find((int) $matches[1]);
+
+            if (!$story) {
+                $telegramService->sendMessage(
+                    $callbackChatId,
+                    '❌ استوری موردنظر پیدا نشد.'
+                );
+
+                return;
+            }
+
+            $story->update([
+                'is_active' => false,
+            ]);
+
+            $telegramService->sendMessage(
+                $callbackChatId,
+                "🔴 استوری غیرفعال شد.\n\n"
+                . "عنوان: " . ($story->title ?: 'بدون عنوان'),
+                [
+                    'inline_keyboard' => [
+                        [
+                            [
+                                'text' => '📋 بازگشت به فهرست استوری‌ها',
+                                'callback_data' => 'admin_stories_show',
+                            ],
+                        ],
+                    ],
+                ]
+            );
+
+            return;
+        }
+                // فعال‌سازی استوری
+        if (preg_match('/^admin_stories_activate_(\d+)$/', $callbackData, $matches)) {
+            $story = Story::with('items')->find((int) $matches[1]);
+
+            if (!$story || $story->items->isEmpty()) {
+                $telegramService->sendMessage(
+                    $callbackChatId,
+                    '❌ استوری پیدا نشد یا هیچ تصویری ندارد.'
+                );
+
+                return;
+            }
+
+            $story->update([
+                'is_active' => true,
+            ]);
+
+            $telegramService->sendMessage(
+                $callbackChatId,
+                "✅ استوری با موفقیت فعال شد.\n\n"
+                . "عنوان: " . ($story->title ?: 'بدون عنوان') . "\n"
+                . "تعداد تصاویر: " . $story->items->count()
+            );
+
+            return;
+        }
+        if ($callbackData === 'admin_stories_add') {
+        $nextOrder = (int) Story::max('sort_order') + 1;
+
+        $story = Story::create([
+            'title' => null,
+            'description' => null,
+            'is_active' => false,
+            'sort_order' => $nextOrder,
+        ]);
+
+        Cache::put(
+            'admin_stories_upload_' . $adminId,
+            $story->id,
+            now()->addMinutes(30)
+        );
+
+        $telegramService->sendMessage(
+            $callbackChatId,
+            "➕ ساخت استوری جدید\n\n"
+            . "حالا تصاویر استوری را یکی‌یکی ارسال کن.\n"
+            . "بعد از ارسال همه تصاویر، کلمه «پایان» را بفرست.\n\n"
+            . "حداقل یک تصویر لازم است."
+        );
+
+        return;
+    }
+}
+
 
 private function sendContactRequest(int|string $chatId): void
 {
     app(TelegramService::class)->sendMessage(
         $chatId,
-        "سلام 👋\n\nبرای استفاده از سامانه تبلیغات، ابتدا شماره موبایل خود را تأیید کنید.\n\nشماره شما فقط برای احراز هویت حساب استفاده می‌شود.",
+        "سلام 👋\n\n"
+        . "به ادز با ما خوش آمدید.\n\n"
+        . "🚀 سامانه مدیریت و اجرای کمپین‌های تبلیغاتی تلگرام\n\n"
+        . "با ادز با ما می‌توانید کمپین‌های تبلیغاتی خود را ثبت و مدیریت کنید و گزارش عملکرد آن‌ها را مشاهده کنید.\n\n"
+        . "🔐 برای ایجاد حساب کاربری و استفاده از امکانات سامانه، لطفاً شماره موبایل خود را تأیید کنید.\n\n"
+        . "📱 شماره شما صرفاً برای احراز هویت حساب کاربری استفاده می‌شود.",
         [
             'keyboard' => [
                 [

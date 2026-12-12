@@ -1,0 +1,21 @@
+<?php
+
+namespace App\Models;
+
+use Illuminate\Database\Eloquent\Model;
+use Illuminate\Database\Eloquent\Relations\BelongsTo;
+
+class StoryItem extends Model
+{
+    protected $fillable = [
+        'story_id',
+        'image_path',
+        'sort_order',
+    ];
+
+    public function story(): BelongsTo
+    {
+        return $this->belongsTo(Story::class);
+    }
+}
+

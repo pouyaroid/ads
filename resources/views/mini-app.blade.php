@@ -1165,6 +1165,180 @@
     fill: currentColor;
     flex-shrink: 0;
 }
+/* Stories */
+.stories-section {
+    margin: 18px 0 24px;
+    direction: rtl;
+}
+
+.stories-header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    margin-bottom: 14px;
+}
+
+.stories-header h3 {
+    margin: 0;
+    font-size: 15px;
+    font-weight: 700;
+}
+
+.stories-header span {
+    font-size: 11px;
+    color: #999;
+}
+
+.stories-list {
+    display: flex;
+    gap: 14px;
+    overflow-x: auto;
+    padding: 4px 2px 10px;
+    scrollbar-width: none;
+}
+
+.stories-list::-webkit-scrollbar {
+    display: none;
+}
+
+.story-item {
+    flex: 0 0 68px;
+    width: 68px;
+    text-align: center;
+    cursor: pointer;
+}
+
+.story-avatar {
+    width: 66px;
+    height: 66px;
+    padding: 3px;
+    border-radius: 50%;
+    background: linear-gradient(135deg, #8b5cf6, #ec4899, #f59e0b);
+}
+
+.story-avatar img {
+    width: 100%;
+    height: 100%;
+    display: block;
+    object-fit: cover;
+    border-radius: 50%;
+    border: 2px solid #111827;
+}
+
+.story-title {
+    display: block;
+    margin-top: 7px;
+    font-size: 11px;
+    color: #e5e7eb;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+}
+/* Story Viewer */
+.story-viewer {
+    position: fixed;
+    inset: 0;
+    z-index: 99999;
+    background: #080808;
+    display: flex;
+    flex-direction: column;
+    overflow: hidden;
+}
+
+.story-viewer.hidden {
+    display: none;
+}
+
+.story-viewer-progress {
+    position: absolute;
+    top: 12px;
+    left: 12px;
+    right: 12px;
+    height: 3px;
+    display: flex;
+    gap: 4px;
+    z-index: 3;
+}
+
+.story-progress-segment {
+    flex: 1;
+    height: 3px;
+    background: rgba(255,255,255,.35);
+    border-radius: 10px;
+    overflow: hidden;
+}
+
+.story-progress-fill {
+    height: 100%;
+    width: 0;
+    background: #fff;
+}
+
+.story-close {
+    position: absolute;
+    top: 28px;
+    left: 14px;
+    z-index: 5;
+    width: 38px;
+    height: 38px;
+    border: 0;
+    border-radius: 50%;
+    background: rgba(0,0,0,.45);
+    color: #fff;
+    font-size: 28px;
+    cursor: pointer;
+}
+
+.story-viewer-content {
+    position: relative;
+    width: 100%;
+    height: 100%;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+}
+
+.story-viewer-content img {
+    width: 100%;
+    height: 100%;
+    object-fit: contain;
+}
+
+.story-viewer-title,
+.story-viewer-description {
+    position: absolute;
+    right: 20px;
+    left: 20px;
+    color: #fff;
+    text-align: right;
+    text-shadow: 0 1px 5px #000;
+    z-index: 2;
+}
+
+.story-viewer-title {
+    bottom: 75px;
+    font-size: 18px;
+    font-weight: 700;
+}
+
+.story-viewer-description {
+    bottom: 38px;
+    font-size: 13px;
+}
+
+.story-navigation {
+    position: absolute;
+    inset: 0;
+    display: flex;
+    z-index: 2;
+}
+
+.story-navigation button {
+    flex: 1;
+    border: 0;
+    background: transparent;
+    cursor: pointer;
+}
 
     </style>
 </head>
@@ -1259,6 +1433,15 @@
         </div>
 
     </section>
+    <!-- Stories -->
+<section class="stories-section" id="storiesSection" style="display:none;">
+    <div class="stories-header">
+        <h3>نمونه تبلیغات</h3>
+        <span>تجربه‌های واقعی</span>
+    </div>
+
+    <div class="stories-list" id="storiesList"></div>
+</section>
 <section class="wallet" id="wallet">
     <div class="wallet-label">موجودی قابل استفاده</div>
 
@@ -2304,6 +2487,26 @@
         تبلیغات
     </a>
 </nav>
+<!-- Story Viewer -->
+<div id="storyViewer" class="story-viewer hidden">
+    <div class="story-viewer-progress" id="storyProgress"></div>
+
+    <button type="button" class="story-close" onclick="closeStoryViewer()">
+        &times;
+    </button>
+
+    <div class="story-viewer-content">
+        <img id="storyViewerImage" src="" alt="تصویر استوری">
+
+        <div class="story-viewer-title" id="storyViewerTitle"></div>
+        <div class="story-viewer-description" id="storyViewerDescription"></div>
+    </div>
+
+    <div class="story-navigation">
+        <button type="button" id="storyPrevious"></button>
+        <button type="button" id="storyNext"></button>
+    </div>
+</div>
 
 <script src="https://telegram.org/js/telegram-web-app.js"></script>
 
@@ -2481,12 +2684,216 @@ if (recentCampaignContainer) {
         // نمایش داشبورد
         statusBox.classList.add('hidden');
         dashboard.classList.remove('hidden');
+        loadStories();
 
     } catch (error) {
         console.error(error);
         statusBox.classList.add('error');
         statusBox.innerText = '❌ ' + error.message;
     }
+}
+// دریافت و نمایش استوری‌های فعال
+async function loadStories() {
+    const section = document.getElementById('storiesSection');
+    const container = document.getElementById('storiesList');
+
+    if (!section || !container) return;
+
+    try {
+        const response = await fetch('/api/telegram/mini-app/stories', {
+            method: 'POST',
+            headers: {
+                'Content-Type': 'application/json',
+                'Accept': 'application/json'
+            },
+            credentials: 'same-origin',
+            body: JSON.stringify({
+                init_data: initData || ''
+            })
+        });
+
+        const data = await response.json();
+
+        if (!response.ok || !data.success || !Array.isArray(data.stories)) {
+            throw new Error(data.message || 'دریافت استوری‌ها ناموفق بود.');
+        }
+
+        if (data.stories.length === 0) {
+            section.style.display = 'none';
+            return;
+        }
+
+        container.innerHTML = '';
+
+        data.stories.forEach(story => {
+            if (!Array.isArray(story.images) || story.images.length === 0) {
+                return;
+            }
+
+            const item = document.createElement('div');
+            item.className = 'story-item';
+
+            const avatar = document.createElement('div');
+            avatar.className = 'story-avatar';
+
+            const image = document.createElement('img');
+            image.src = story.images[0].url;
+            image.alt = story.title || 'استوری تبلیغاتی';
+            image.loading = 'lazy';
+
+            const title = document.createElement('span');
+            title.className = 'story-title';
+            title.textContent = story.title || 'نمونه تبلیغ';
+
+            avatar.appendChild(image);
+            item.appendChild(avatar);
+            item.appendChild(title);
+
+            item.addEventListener('click', () => {
+                openStoryViewer(data.stories, story.id);
+            });
+
+            container.appendChild(item);
+        });
+
+        section.style.display =
+            container.children.length ? 'block' : 'none';
+
+    } catch (error) {
+        console.error('Stories loading error:', error);
+        section.style.display = 'none';
+    }
+}
+// وضعیت نمایشگر استوری
+let storyData = [];
+let currentStoryIndex = 0;
+let currentStoryImageIndex = 0;
+let storyTimer = null;
+const STORY_DURATION = 5000;
+
+// باز کردن نمایشگر استوری
+function openStoryViewer(stories, storyId) {
+    storyData = stories;
+
+    currentStoryIndex = stories.findIndex(
+        story => Number(story.id) === Number(storyId)
+    );
+
+    if (currentStoryIndex < 0) return;
+
+    currentStoryImageIndex = 0;
+
+    document.getElementById('storyViewer').classList.remove('hidden');
+
+    showStoryImage();
+}
+
+// نمایش تصویر فعلی
+function showStoryImage() {
+    clearTimeout(storyTimer);
+
+    const story = storyData[currentStoryIndex];
+
+    if (!story || !story.images?.length) {
+        closeStoryViewer();
+        return;
+    }
+
+    const image = story.images[currentStoryImageIndex];
+
+    document.getElementById('storyViewerImage').src = image.url;
+    document.getElementById('storyViewerTitle').textContent =
+        story.title || '';
+
+    document.getElementById('storyViewerDescription').textContent =
+        story.description || '';
+
+    const progress = document.getElementById('storyProgress');
+    progress.innerHTML = '';
+
+    story.images.forEach((item, index) => {
+        const segment = document.createElement('div');
+        segment.className = 'story-progress-segment';
+
+        const fill = document.createElement('div');
+        fill.className = 'story-progress-fill';
+
+        if (index < currentStoryImageIndex) {
+            fill.style.width = '100%';
+        } else if (index === currentStoryImageIndex) {
+            fill.style.width = '0%';
+            fill.style.transition = `width ${STORY_DURATION}ms linear`;
+
+            requestAnimationFrame(() => {
+                fill.style.width = '100%';
+            });
+        }
+
+        segment.appendChild(fill);
+        progress.appendChild(segment);
+    });
+
+    storyTimer = setTimeout(nextStoryImage, STORY_DURATION);
+}
+
+// تصویر بعدی
+function nextStoryImage() {
+    clearTimeout(storyTimer);
+
+    const story = storyData[currentStoryIndex];
+
+    if (currentStoryImageIndex < story.images.length - 1) {
+        currentStoryImageIndex++;
+        showStoryImage();
+        return;
+    }
+
+    if (currentStoryIndex < storyData.length - 1) {
+        currentStoryIndex++;
+        currentStoryImageIndex = 0;
+        showStoryImage();
+        return;
+    }
+
+    closeStoryViewer();
+}
+
+// تصویر قبلی
+function previousStoryImage() {
+    clearTimeout(storyTimer);
+
+    if (currentStoryImageIndex > 0) {
+        currentStoryImageIndex--;
+        showStoryImage();
+        return;
+    }
+
+    if (currentStoryIndex > 0) {
+        currentStoryIndex--;
+        currentStoryImageIndex =
+            storyData[currentStoryIndex].images.length - 1;
+        showStoryImage();
+    }
+}
+
+// بستن نمایشگر
+function closeStoryViewer() {
+    clearTimeout(storyTimer);
+
+    document.getElementById('storyViewer').classList.add('hidden');
+    document.getElementById('storyViewerImage').src = '';
+}
+
+// دکمه‌های جابه‌جایی استوری
+const storyNextButton = document.getElementById('storyNext');
+const storyPreviousButton = document.getElementById('storyPrevious');
+
+if (storyNextButton) {
+    storyNextButton.addEventListener('click', nextStoryImage);
+}
+
+if (storyPreviousButton) {
+    storyPreviousButton.addEventListener('click', previousStoryImage);
 }
     // نمایش صفحه افزایش موجودی
     function showDepositPage() {
