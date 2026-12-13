@@ -541,7 +541,64 @@ if (
                 }
             }
         }        
-        
+        // دریافت و ذخیره لینک تبلیغ زنده کمپین توسط مدیر
+$liveUrlAdminId = (string) config('services.telegram.admin_id');
+
+if (
+    $liveUrlAdminId &&
+    (string) $telegramId === $liveUrlAdminId &&
+    ($message['chat']['type'] ?? '') === 'private' &&
+    isset($message['text'])
+) {
+    $liveUrlKey = 'admin_campaign_live_url_' . $liveUrlAdminId;
+    $liveUrlData = Cache::get($liveUrlKey);
+
+    if ($liveUrlData) {
+        $value = trim($message['text']);
+
+        if ($value === 'لغو') {
+            Cache::forget($liveUrlKey);
+
+            $telegramService->sendMessage(
+                $chatId,
+                '❌ عملیات ثبت لینک لغو شد.'
+            );
+
+            return response()->json(['ok' => true]);
+        }
+
+        if (
+            !filter_var($value, FILTER_VALIDATE_URL) ||
+            strtolower((string) parse_url($value, PHP_URL_SCHEME)) !== 'https'
+        ) {
+            $telegramService->sendMessage(
+                $chatId,
+                "❌ لینک معتبر نیست.\n\nلطفاً آدرس کامل تبلیغ با HTTPS را ارسال کنید."
+            );
+
+            return response()->json(['ok' => true]);
+        }
+
+        AdCampaignReport::updateOrCreate(
+            [
+                'campaign_id' => $liveUrlData['campaign_id'],
+            ],
+            [
+                'telegram_ads_live_url' => $value,
+            ]
+        );
+
+        Cache::forget($liveUrlKey);
+
+        $telegramService->sendMessage(
+            $chatId,
+            "✅ لینک تبلیغ زنده با موفقیت ذخیره شد.\n\n" .
+            $value
+        );
+
+        return response()->json(['ok' => true]);
+    }
+}
  // دریافت اطلاعات گزارش کمپین توسط مدیر
 $reportAdminId = (string) config('services.telegram.admin_id');
 
@@ -1812,6 +1869,59 @@ if ($callbackData === 'admin_users_search') {
 }
 
     try {
+        
+        // شروع ثبت یا ویرایش لینک تبلیغ زنده کمپین
+if (
+    preg_match(
+        '/^admin_users_live_url_(\d+)_(\d+)_(\d+)_(\d+)$/',
+        $callbackData,
+        $matches
+    )
+) {
+    $campaignId = (int) $matches[1];
+    $userId = (int) $matches[2];
+    $userPage = (int) $matches[3];
+    $campaignPage = (int) $matches[4];
+
+    $campaign = AdCampaign::where('id', $campaignId)
+        ->where('telegram_user_id', $userId)
+        ->first();
+
+    if (!$campaign) {
+        $telegramService->answerCallbackQuery(
+            $callbackId,
+            'کمپین پیدا نشد.'
+        );
+
+        return;
+    }
+
+    $report = AdCampaignReport::where('campaign_id', $campaignId)->first();
+
+    Cache::put(
+        'admin_campaign_live_url_' . $adminId,
+        [
+            'campaign_id' => $campaignId,
+            'user_id' => $userId,
+            'user_page' => $userPage,
+            'campaign_page' => $campaignPage,
+        ],
+        now()->addMinutes(15)
+    );
+
+    $telegramService->answerCallbackQuery($callbackId);
+
+    $telegramService->sendMessage(
+        $callbackChatId,
+        "🔗 ثبت / ویرایش لینک تبلیغ زنده\n\n" .
+        "عنوان کمپین: " . ($campaign->title ?: 'بدون عنوان') . "\n\n" .
+        "لینک فعلی: " . ($report?->telegram_ads_live_url ?: 'ثبت نشده') . "\n\n" .
+        "لطفاً لینک مستقیم تبلیغ را با آدرس HTTPS ارسال کنید.\n\n" .
+        "برای لغو، کلمه «لغو» را ارسال کنید."
+    );
+
+    return;
+}
         // شروع ثبت یا ویرایش آمار کمپین
 if (
     preg_match(
@@ -2132,26 +2242,36 @@ $telegramService->sendMessage(
     $text,
     [
         'inline_keyboard' => [
-            [
-                [
-                    'text' => '📊 ثبت / ویرایش آمار کمپین',
-                    'callback_data' => 'admin_users_report_' .
-                        $campaignId . '_' .
-                        $userId . '_' .
-                        $userPage . '_' .
-                        $campaignPage,
-                ],
-            ],
-            [
-                [
-                    'text' => '⬅️ بازگشت به کمپین‌های کاربر',
-                    'callback_data' => 'admin_users_campaigns_' .
-                        $userId . '_' .
-                        $userPage . '_' .
-                        $campaignPage,
-                ],
-            ],
+    [
+        [
+            'text' => '📊 ثبت / ویرایش آمار کمپین',
+            'callback_data' => 'admin_users_report_' .
+                $campaignId . '_' .
+                $userId . '_' .
+                $userPage . '_' .
+                $campaignPage,
         ],
+    ],
+    [
+        [
+            'text' => '🔗 ثبت / ویرایش لینک تبلیغ زنده',
+            'callback_data' => 'admin_users_live_url_' .
+                $campaignId . '_' .
+                $userId . '_' .
+                $userPage . '_' .
+                $campaignPage,
+        ],
+    ],
+    [
+        [
+            'text' => '⬅️ بازگشت به کمپین‌های کاربر',
+            'callback_data' => 'admin_users_campaigns_' .
+                $userId . '_' .
+                $userPage . '_' .
+                $campaignPage,
+        ],
+    ],
+],
     ]
 );
 

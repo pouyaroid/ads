@@ -170,14 +170,15 @@ public function campaigns(
             'targets_count' => $campaign->targets_count,
             'created_at' => $campaign->created_at?->toIso8601String(),
 
-            'report' => $showReport && $campaign->report
-                ? [
-                    'views' => $campaign->report->views,
-                    'clicks' => $campaign->report->clicks,
-                    'actions' => $campaign->report->actions,
-                    'cvr' => $campaign->report->cvr,
-                ]
-                : null,
+           'report' => $showReport && $campaign->report
+    ? [
+        'views' => $campaign->report->views,
+        'clicks' => $campaign->report->clicks,
+        'actions' => $campaign->report->actions,
+        'cvr' => $campaign->report->cvr,
+        'telegram_ads_live_url' => $campaign->report->telegram_ads_live_url,
+    ]
+    : null,
         ];
     })
     ->values(),

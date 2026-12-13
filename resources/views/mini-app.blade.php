@@ -996,7 +996,28 @@
 .recent-campaign-container {
     margin-top: 15px;
 }
+/* Live Telegram Ad Button */
+.live-ad-button {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    width: 100%;
+    box-sizing: border-box;
+    margin-top: 12px;
+    padding: 12px 16px;
+    border-radius: 12px;
+    background: rgba(34, 211, 238, 0.12);
+    border: 1px solid rgba(34, 211, 238, 0.35);
+    color: #22d3ee;
+    font-size: 13px;
+    font-weight: 700;
+    text-decoration: none;
+    transition: background 0.2s ease;
+}
 
+.live-ad-button:active {
+    background: rgba(34, 211, 238, 0.22);
+}
 /* ===============================
    Channel Bank Modal
 ================================ */
@@ -3478,6 +3499,22 @@ if (
     `;
 
     card.appendChild(report);
+    // دکمه مشاهده تبلیغ زنده
+if (campaign.report.telegram_ads_live_url) {
+    const liveAdButton = document.createElement('a');
+
+    liveAdButton.href = campaign.report.telegram_ads_live_url;
+    liveAdButton.target = '_blank';
+    liveAdButton.rel = 'noopener noreferrer';
+    liveAdButton.className = 'live-ad-button';
+    liveAdButton.textContent = '🔗 مشاهده تبلیغ زنده';
+
+    liveAdButton.addEventListener('click', (event) => {
+        event.stopPropagation();
+    });
+
+    card.appendChild(liveAdButton);
+}
 }
 
 if (campaign.status === 'draft') {

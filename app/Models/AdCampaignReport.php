@@ -13,6 +13,7 @@ class AdCampaignReport extends Model
         'clicks',
         'actions',
         'cvr',
+        'telegram_ads_live_url',
     ];
 
     protected function casts(): array
