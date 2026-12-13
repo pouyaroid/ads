@@ -47,78 +47,88 @@
             padding: 20px 17px;
         }
 
-        .header {
-            display: flex;
-            align-items: center;
-            justify-content: space-between;
-            margin-bottom: 25px;
-        }
-
-        .brand {
-            display: flex;
-            align-items: center;
-            gap: 11px;
-        }
-
-        .brand-icon {
-    width: 45px;
-    height: 45px;
-    display: flex;
-    align-items: center;
-    justify-content: center;
-    border-radius: 14px;
-    background: linear-gradient(135deg,#2389ee,#6559dc);
-}
-
-.brand-icon svg {
-    width: 24px;
-    height: 24px;
-    fill: none;
-    stroke: #ffffff;
-    stroke-width: 1.8;
-    stroke-linecap: round;
-    stroke-linejoin: round;
-}
-
-        .brand h1 {
-            font-size: 17px;
-            margin: 0;
-        }
-
-        .brand p {
-            color: var(--muted);
-            font-size: 11px;
-            margin: 3px 0 0;
-        }
-
-        .avatar {
-    width: 41px;
-    height: 41px;
-    border-radius: 50%;
-    background: var(--surface2);
-    display: flex;
-    align-items: center;
-    justify-content: center;
-}
-
-.avatar svg {
-    width: 23px;
-    height: 23px;
-    fill: none;
-    stroke: var(--muted);
-    stroke-width: 1.8;
-    stroke-linecap: round;
-    stroke-linejoin: round;
-}
-
-       
-/* داشبورد - بخش خوش آمدگویی */
-
-.welcome {
+/* هدر اصلی */
+.header {
     display: flex;
     align-items: center;
     justify-content: space-between;
     gap: 12px;
+    direction: rtl;
+    margin-bottom: 25px;
+}
+
+/* برند */
+.brand {
+    display: flex;
+    align-items: center;
+    min-width: 0;
+}
+
+.brand h1 {
+    font-size: 19px;
+    font-weight: 900;
+    margin: 0;
+    color: #fff;
+}
+
+.brand p {
+    color: var(--muted);
+    font-size: 11px;
+    margin: 4px 0 0;
+}
+
+/* لینک‌های پشتیبانی و کانال */
+.header-links {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    flex-shrink: 0;
+    direction: rtl;
+}
+
+.header-link {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 5px;
+    padding: 8px 10px;
+    border-radius: 10px;
+    text-decoration: none;
+    font-size: 11px;
+    font-weight: 700;
+    white-space: nowrap;
+    border: 1px solid rgba(255,255,255,0.08);
+    transition: all .2s ease;
+}
+
+.header-link svg {
+    width: 17px;
+    height: 17px;
+    flex-shrink: 0;
+}
+
+.support-link {
+    color: #48b9ff;
+    background: rgba(40,160,230,0.10);
+    border-color: rgba(40,160,230,0.2);
+}
+
+.channel-link {
+    color: #a78bfa;
+    background: rgba(139,92,246,0.10);
+    border-color: rgba(139,92,246,0.2);
+}
+
+.header-link:active {
+    transform: scale(.95);
+    filter: brightness(1.2);
+}
+
+/* بخش خوشامدگویی */
+.welcome {
+    display: flex;
+    align-items: center;
+    justify-content: flex-start;
     direction: rtl;
     margin-bottom: 24px;
     min-height: 55px;
@@ -129,9 +139,9 @@
 }
 
 .welcome h2 {
-    font-size: 20px;
+    font-size: 19px;
     font-weight: 800;
-    margin: 0 0 6px;
+    margin: 0 0 5px;
     color: #fff;
 }
 
@@ -141,53 +151,6 @@
     margin: 0;
     line-height: 1.8;
 }
-
-.telegram-links {
-    display: flex;
-    align-items: center;
-    gap: 9px;
-    flex-shrink: 0;
-    direction: rtl;
-}
-
-.telegram-link {
-    display: flex;
-    align-items: center;
-    justify-content: center;
-    gap: 7px;
-    padding: 9px 12px;
-    border-radius: 12px;
-    text-decoration: none;
-    font-size: 11px;
-    font-weight: 700;
-    border: 1px solid rgba(255,255,255,0.09);
-    background: rgba(255,255,255,0.045);
-    transition: all .2s ease;
-}
-
-.telegram-link svg {
-    width: 19px;
-    height: 19px;
-    flex-shrink: 0;
-}
-
-.support-link {
-    color: #48b9ff;
-    background: rgba(40,160,230,0.09);
-    border-color: rgba(40,160,230,0.18);
-}
-
-.channel-link {
-    color: #a78bfa;
-    background: rgba(139,92,246,0.09);
-    border-color: rgba(139,92,246,0.18);
-}
-
-.telegram-link:active {
-    transform: scale(.94);
-    filter: brightness(1.3);
-}
-
 @media (max-width: 420px) {
     .welcome {
         gap: 6px;
@@ -217,42 +180,160 @@
     }
 }
 
+/* Wallet */
+.wallet {
+    padding: 17px;
+    margin-bottom: 22px;
+    border-radius: 18px;
+    background: var(--surface);
+    border: 1px solid rgba(255,255,255,.07);
+    direction: rtl;
+}
 
-        .wallet {
-            padding: 22px;
-            border-radius: 20px;
-            background: linear-gradient(135deg,#1768b8,#293c91);
-            margin-bottom: 20px;
-        }
+.wallet-user {
+    font-size: 13px;
+    font-weight: 800;
+    color: #fff;
+    margin-bottom: 16px;
+}
 
-        .wallet-label {
-            color: rgba(255,255,255,.8);
-            font-size: 12px;
-        }
+.wallet-balance-box {
+    padding: 15px;
+    border-radius: 14px;
+    background: linear-gradient(135deg, #202b45, #191d32);
+    border: 1px solid rgba(139,92,246,.2);
+}
 
-        .wallet-amount {
-            font-size: 29px;
-            font-weight: 800;
-            margin: 8px 0 2px;
-        }
+.wallet-balance-info {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+}
 
-        .wallet-unit {
-            font-size: 11px;
-            color: rgba(255,255,255,.75);
-        }
+.wallet-label {
+    color: #c4c9d6;
+    font-size: 11px;
+}
 
-        .wallet-bottom {
-            display: flex;
-            align-items: center;
-            justify-content: space-between;
-            gap: 10px;
-            margin-top: 23px;
-        }
+.wallet-unit {
+    color: #a5b4fc;
+    font-size: 11px;
+}
 
-        .reserved {
-            font-size: 11px;
-            color: rgba(255,255,255,.85);
-        }
+.wallet-amount {
+    margin-top: 7px;
+    color: #fff;
+    font-size: 27px;
+    font-weight: 900;
+    letter-spacing: -.5px;
+    direction: ltr;
+    text-align: right;
+    overflow-wrap: anywhere;
+}
+
+.reserved {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    margin-top: 14px;
+    padding-top: 11px;
+    border-top: 1px solid rgba(255,255,255,.09);
+    color: #aeb6c8;
+    font-size: 11px;
+}
+
+.reserved strong {
+    color: #e5e7eb;
+    font-weight: 700;
+}
+
+.wallet-actions {
+    display: grid;
+    grid-template-columns: 1.15fr 1fr;
+    gap: 9px;
+    margin-top: 12px;
+}
+
+.wallet-actions button {
+    min-height: 43px;
+    border-radius: 11px;
+    font-family: inherit;
+    font-size: 11px;
+    font-weight: 700;
+    cursor: pointer;
+}
+
+.deposit-btn {
+    border: 0;
+    color: #fff;
+    background: linear-gradient(135deg, #6559dc, #8055db);
+}
+
+.transactions-btn {
+    color: #d7d9e3;
+    background: rgba(255,255,255,.045);
+    border: 1px solid rgba(255,255,255,.09);
+}
+
+.wallet-pricing {
+    margin-top: 17px;
+    padding-top: 14px;
+    border-top: 1px solid rgba(255,255,255,.08);
+}
+
+.pricing-header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    margin-bottom: 12px;
+    color: #fff;
+    font-size: 12px;
+    font-weight: 800;
+}
+
+.pricing-badge {
+    padding: 4px 8px;
+    border-radius: 20px;
+    color: #a5b4fc;
+    background: rgba(139,92,246,.12);
+    font-size: 9px;
+    font-weight: 600;
+}
+
+.pricing-options {
+    display: grid;
+    grid-template-columns: 1fr 1px 1fr;
+    align-items: center;
+    gap: 10px;
+}
+
+.pricing-option {
+    display: flex;
+    flex-direction: column;
+    gap: 7px;
+    min-width: 0;
+}
+
+.pricing-type {
+    color: #aeb6c8;
+    font-size: 10px;
+}
+
+.pricing-option strong {
+    color: #fff;
+    font-size: 13px;
+}
+
+.pricing-price {
+    color: #fbbf24;
+    font-size: 10px;
+    font-weight: 800;
+}
+
+.pricing-divider {
+    height: 48px;
+    background: rgba(255,255,255,.1);
+}
 
         .deposit-btn {
             border-radius: 11px;
@@ -341,19 +422,21 @@
             margin-top: 15px;
         }
 
-        .bottom-nav {
-            position: fixed;
-            bottom: 0;
-            right: 0;
-            left: 0;
-            z-index: 10;
-            background: rgba(25,30,39,.97);
-            border-top: 1px solid var(--border);
-            display: flex;
-            justify-content: space-around;
-            padding: 12px 5px 20px;
-        }
-
+      .bottom-nav {
+    position: fixed;
+    bottom: 0;
+    right: 0;
+    left: 0;
+    z-index: 10;
+    height: 72px;
+    box-sizing: border-box;
+    background: rgba(25,30,39,.97);
+    border-top: 1px solid var(--border);
+    display: flex;
+    align-items: center;
+    justify-content: space-around;
+    padding: 8px 5px 12px;
+}
         .nav-item {
             color: var(--muted);
             text-decoration: none;
@@ -1340,6 +1423,70 @@
     cursor: pointer;
 }
 
+
+.bottom-nav {
+    position: fixed;
+    display: grid;
+    grid-template-columns: repeat(4, 1fr);
+    justify-items: center;
+    align-items: center;
+    direction: rtl;
+}
+
+.nav-item {
+    width: 100%;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 5px;
+    min-width: 0;
+    text-decoration: none;
+    color: var(--muted);
+    font-size: 10px;
+}
+
+.nav-item.active {
+    color: var(--primary);
+}
+
+/* دکمه ساخت تبلیغ */
+.create-ad-nav {
+    position: relative;
+    left: auto;
+    top: auto;
+    transform: none;
+    width: 100%;
+    flex: none;
+    color: #22d3ee !important;
+    font-weight: 800;
+    gap: 3px;
+    grid-column: 2 / 4;
+    grid-row: 1;
+}
+
+.create-ad-icon {
+    width: 43px;
+    height: 43px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    border-radius: 14px;
+    background: linear-gradient(135deg, #06b6d4, #0284c7);
+    border: 3px solid #191e27;
+    box-shadow: 0 4px 15px rgba(6,182,212,.3);
+}
+
+.create-ad-icon svg {
+    width: 23px;
+    height: 23px;
+    fill: none;
+    stroke: #fff;
+    stroke-width: 2.3;
+    stroke-linecap: round;
+}
+
+
     </style>
 </head>
 
@@ -1348,91 +1495,61 @@
 <div class="container">
 
 <header class="header">
+
     <div class="brand">
-        <div class="brand-icon">
-            <svg viewBox="0 0 24 24" aria-hidden="true">
-                <path d="M4 11v2"></path>
-                <path d="M7 9.5 17 5v14l-10-4.5z"></path>
-                <path d="M7 14.5V19a2 2 0 0 0 2 2h1"></path>
-                <path d="M19 9a4 4 0 0 1 0 6"></path>
-            </svg>
-        </div>
-
         <div>
-            <h1>پنل تبلیغات تلگرام</h1>
-            <p>مدیریت هوشمند کمپین‌های تبلیغاتی</p>
+            <h1>ادز با ما</h1>
+            <p>پنل هوشمند تلگرام ادز</p>
         </div>
     </div>
 
-    <div class="avatar">
-        <svg viewBox="0 0 24 24" aria-hidden="true">
-            <circle cx="12" cy="8" r="3.5"></circle>
-            <path d="M5 20c.8-3.5 3.3-5.5 7-5.5s6.2 2 7 5.5"></path>
-        </svg>
+    <div class="header-links">
+
+        <a href="https://t.me/payavpn_sp"
+           target="_blank"
+           rel="noopener noreferrer"
+           class="header-link support-link">
+            <svg viewBox="0 0 24 24" fill="none">
+                <path d="M4 13V11C4 6.58 7.58 3 12 3C16.42 3 20 6.58 20 11V13"
+                      stroke="currentColor" stroke-width="1.8"
+                      stroke-linecap="round"/>
+                <rect x="3" y="11" width="4" height="7"
+                      rx="2" stroke="currentColor" stroke-width="1.8"/>
+                <rect x="17" y="11" width="4" height="7"
+                      rx="2" stroke="currentColor" stroke-width="1.8"/>
+                <path d="M20 18C20 20 18 21 15 21H13"
+                      stroke="currentColor" stroke-width="1.8"
+                      stroke-linecap="round"/>
+            </svg>
+            <span>پشتیبانی</span>
+        </a>
+
+        <a href="https://t.me/adsbama_com"
+           target="_blank"
+           rel="noopener noreferrer"
+           class="header-link channel-link">
+            <svg viewBox="0 0 24 24" fill="none">
+                <path d="M3 10V14H7L17 19V5L7 10H3Z"
+                      stroke="currentColor" stroke-width="1.8"
+                      stroke-linejoin="round"/>
+                <path d="M7 14L9 20H13L11 16"
+                      stroke="currentColor" stroke-width="1.8"
+                      stroke-linejoin="round"/>
+                <path d="M20 9C21.5 10.5 21.5 13.5 20 15"
+                      stroke="currentColor" stroke-width="1.8"
+                      stroke-linecap="round"/>
+            </svg>
+            <span>کانال</span>
+        </a>
+
     </div>
+
 </header>
 
-<div id="status">در حال احراز هویت...</div>
+<div id="status">در حال ورود به ادز با ما...</div>
 
 <main id="dashboard" class="hidden">
 
-    <section class="welcome">
-
-        <div class="welcome-info">
-            <h2 id="welcomeName">سلام</h2>
-            <p>به پنل مدیریت تبلیغات تلگرام خوش آمدید</p>
-        </div>
-
-        <div class="telegram-links">
-
-            <!-- پشتیبانی -->
-            <a href="https://t.me/payavpn_sp"
-               target="_blank"
-               rel="noopener noreferrer"
-               class="telegram-link support-link"
-               aria-label="پشتیبانی تلگرام">
-
-                <svg viewBox="0 0 24 24" fill="none">
-                    <path d="M4 13V11C4 6.58 7.58 3 12 3C16.42 3 20 6.58 20 11V13"
-                          stroke="currentColor" stroke-width="1.8"
-                          stroke-linecap="round"/>
-                    <rect x="3" y="11" width="4" height="7"
-                          rx="2" stroke="currentColor" stroke-width="1.8"/>
-                    <rect x="17" y="11" width="4" height="7"
-                          rx="2" stroke="currentColor" stroke-width="1.8"/>
-                    <path d="M20 18C20 20 18 21 15 21H13"
-                          stroke="currentColor" stroke-width="1.8"
-                          stroke-linecap="round"/>
-                </svg>
-
-                <span>پشتیبانی</span>
-            </a>
-
-            <!-- کانال -->
-            <a href="https://t.me/adsbama_com"
-               target="_blank"
-               rel="noopener noreferrer"
-               class="telegram-link channel-link"
-               aria-label="کانال تلگرام">
-
-                <svg viewBox="0 0 24 24" fill="none">
-                    <path d="M3 10V14H7L17 19V5L7 10H3Z"
-                          stroke="currentColor" stroke-width="1.8"
-                          stroke-linejoin="round"/>
-                    <path d="M7 14L9 20H13L11 16"
-                          stroke="currentColor" stroke-width="1.8"
-                          stroke-linejoin="round"/>
-                    <path d="M20 9C21.5 10.5 21.5 13.5 20 15"
-                          stroke="currentColor" stroke-width="1.8"
-                          stroke-linecap="round"/>
-                </svg>
-
-                <span>کانال</span>
-            </a>
-
-        </div>
-
-    </section>
     <!-- Stories -->
 <section class="stories-section" id="storiesSection" style="display:none;">
     <div class="stories-header">
@@ -1442,32 +1559,69 @@
 
     <div class="stories-list" id="storiesList"></div>
 </section>
+
+
 <section class="wallet" id="wallet">
-    <div class="wallet-label">موجودی قابل استفاده</div>
 
-    <div class="wallet-amount" id="walletBalance">۰</div>
+    <!-- نام کاربر -->
+    <div class="wallet-user" id="welcomeName">سلام</div>
 
-    <div class="wallet-unit">تومان</div>
-
-    <div class="wallet-bottom">
-        <div class="reserved">
-            رزروشده:
-            <strong id="reservedBalance">۰</strong>
-            تومان
+    <!-- موجودی -->
+    <div class="wallet-balance-box">
+        <div class="wallet-balance-info">
+            <span class="wallet-label">موجودی قابل استفاده</span>
+            <span class="wallet-unit">تومان</span>
         </div>
 
-        <div class="wallet-actions">
-            <button class="deposit-btn" id="depositButton">
-                + افزایش موجودی
-            </button>
+        <div class="wallet-amount" id="walletBalance">۰</div>
 
-            <button class="transactions-btn" id="transactionsButton">
-                <span>↗</span>
-                تاریخچه تراکنش‌ها
-            </button>
+        <div class="reserved">
+            <span>مبلغ رزروشده</span>
+            <strong>
+                <span id="reservedBalance">۰</span>
+                تومان
+            </strong>
         </div>
     </div>
+
+    <!-- عملیات کیف پول -->
+    <div class="wallet-actions">
+        <button class="deposit-btn" id="depositButton">
+            + افزایش موجودی
+        </button>
+
+        <button class="transactions-btn" id="transactionsButton">
+            تاریخچه تراکنش‌ها
+        </button>
+    </div>
+
+    <!-- تعرفه‌ها -->
+    <div class="wallet-pricing">
+        <div class="pricing-header">
+            <span>تعرفه تبلیغات</span>
+            <span class="pricing-badge">تعرفه ثابت</span>
+        </div>
+
+        <div class="pricing-options">
+            <div class="pricing-option">
+                <span class="pricing-type">تبلیغات بنری</span>
+                <strong>۵,۰۰۰ بازدید</strong>
+                <span class="pricing-price">۵۰۰,۰۰۰ تومان</span>
+            </div>
+
+            <div class="pricing-divider"></div>
+
+            <div class="pricing-option">
+                <span class="pricing-type">تبلیغات متنی</span>
+                <strong>۱۰,۰۰۰ بازدید</strong>
+                <span class="pricing-price">۵۰۰,۰۰۰ تومان</span>
+            </div>
+        </div>
+    </div>
+
 </section>
+
+
 
 <div class="section-title">
     <h3>وضعیت تبلیغات</h3>
@@ -2452,10 +2606,13 @@
 
 </div>
 
+
+
 <nav class="bottom-nav">
+
     <a href="#" class="nav-item active" id="homeNav">
         <span class="nav-icon">
-            <svg viewBox="0 0 24 24" aria-hidden="true">
+            <svg viewBox="0 0 24 24">
                 <path d="M3 10.5 12 3l9 7.5"></path>
                 <path d="M5 9.5V21h14V9.5"></path>
                 <path d="M9 21v-6h6v6"></path>
@@ -2463,10 +2620,9 @@
         </span>
         خانه
     </a>
-
-    <a href="#wallet" class="nav-item" id="walletNav">
+  <a href="#wallet" class="nav-item" id="walletNav">
         <span class="nav-icon">
-            <svg viewBox="0 0 24 24" aria-hidden="true">
+            <svg viewBox="0 0 24 24">
                 <rect x="3" y="5" width="18" height="15" rx="2"></rect>
                 <path d="M3 9h18"></path>
                 <path d="M16 14h3"></path>
@@ -2474,19 +2630,33 @@
         </span>
         کیف پول
     </a>
+  
+
+    <a href="#" class="nav-item create-ad-nav" id="createAdNav">
+        <span class="create-ad-icon">
+            <svg viewBox="0 0 24 24">
+                <path d="M12 5v14"></path>
+                <path d="M5 12h14"></path>
+            </svg>
+        </span>
+        <span>ساخت تبلیغ</span>
+    </a>
 
     <a href="#" class="nav-item" id="campaignNav">
         <span class="nav-icon">
-            <svg viewBox="0 0 24 24" aria-hidden="true">
+            <svg viewBox="0 0 24 24">
                 <path d="M4 11v2"></path>
                 <path d="M7 9.5 17 5v14l-10-4.5z"></path>
                 <path d="M7 14.5V19a2 2 0 0 0 2 2h1"></path>
-                <path d="M19 9a4 4 0 0 1 0 6"></path>
+                <path d="M19 9a4 4 0 0 0 0 6"></path>
             </svg>
         </span>
         تبلیغات
     </a>
+
 </nav>
+
+
 <!-- Story Viewer -->
 <div id="storyViewer" class="story-viewer hidden">
     <div class="story-viewer-progress" id="storyProgress"></div>
@@ -3370,6 +3540,13 @@ document.getElementById('campaignNav')
     ?.addEventListener('click', event => {
         event.preventDefault();
         showCampaignList('all');
+    });
+    // دکمه مرکزی ساخت تبلیغ
+document.getElementById('createAdNav')
+    ?.addEventListener('click', event => {
+        event.preventDefault();
+
+        document.getElementById('createCampaignButton')?.click();
     });
 
    // صفحه ساخت تبلیغ
@@ -5068,10 +5245,14 @@ saveAdDraftButton.addEventListener('click', async () => {
                 adDestinationInput.value.trim()
             );
 
-            selectedChannels.forEach((channel) => {
-                formData.append('targets[]', channel);
-            });
+            const selectedTargets =
+    selectedTargetType === 'bot'
+        ? selectedBots
+        : selectedChannels;
 
+selectedTargets.forEach((target) => {
+    formData.append('targets[]', target);
+});
             // تصویر فقط برای Channel و Bot
             if (adImageInput.files[0]) {
                 formData.append(
