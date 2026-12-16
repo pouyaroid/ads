@@ -45,6 +45,187 @@ class TelegramBotController extends Controller
 
         $telegramService = app(TelegramService::class);
 
+        // ========== FORCE JOIN ADMIN START ==========
+
+        $forceJoinAdmin = app(
+            \App\Services\ForceJoinAdminService::class
+        );
+
+        if (
+            isset($update['callback_query']) &&
+            $forceJoinAdmin->handleCallback(
+                $update['callback_query']
+            )
+        ) {
+            return response()->json(['ok' => true]);
+        }
+
+        if (
+            isset($update['message']) &&
+            $forceJoinAdmin->handleMessage(
+                $update['message']
+            )
+        ) {
+            return response()->json(['ok' => true]);
+        }
+
+        // ========== FORCE JOIN ADMIN END ==========
+
+        // ========== FORCE JOIN USER START ==========
+
+        $forceJoin = app(
+            \App\Services\ForceJoinService::class
+        );
+
+        $forceJoinPassed = false;
+
+        // بررسی دکمه عضو شدم
+        if (
+            ($update['callback_query']['data'] ?? '')
+            === 'force_join_check'
+        ) {
+            $callback = $update['callback_query'];
+
+            $callbackId = $callback['id'];
+
+            $userId = (int) (
+                $callback['from']['id'] ?? 0
+            );
+
+            $privateChatId = (int) (
+                $callback['message']['chat']['id'] ?? 0
+            );
+
+            $chatType = $callback['message']['chat']['type'] ?? '';
+
+            if (
+                !$userId ||
+                $userId !== $privateChatId ||
+                $chatType !== 'private'
+            ) {
+                return response()->json(['ok' => true]);
+            }
+
+            $result = $forceJoin->check($userId);
+
+            if ($result['error']) {
+                try {
+                    $telegramService->answerCallbackQuery(
+                        $callbackId,
+                        '⚠️ بررسی عضویت موقتاً امکان‌پذیر نیست.'
+                    );
+                } catch (Throwable $e) {
+                    Log::warning('Force Join callback expired.');
+                }
+
+                return response()->json(['ok' => true]);
+            }
+
+            if (!$result['allowed']) {
+                $settings = \App\Models\ForceJoinSetting::current();
+
+                try {
+                    $telegramService->answerCallbackQuery(
+                        $callbackId,
+                        mb_substr($settings->not_joined_message, 0, 200)
+                    );
+                } catch (Throwable $e) {
+                    Log::warning('Force Join callback expired.');
+                }
+
+                $forceJoin->sendJoinMessage(
+                    $privateChatId,
+                    $result['channels']
+                );
+
+                return response()->json(['ok' => true]);
+            }
+
+            try {
+                $telegramService->answerCallbackQuery(
+                    $callbackId,
+                    '✅ می‌توانید ادامه دهید.'
+                );
+            } catch (Throwable $e) {
+                Log::warning('Force Join callback expired.');
+            }
+
+            // حذف دکمه‌های پیام قبلی
+            try {
+                $telegramService->call(
+                    'editMessageReplyMarkup',
+                    [
+                        'chat_id' => $privateChatId,
+                        'message_id' => $callback['message']['message_id'],
+                        'reply_markup' => json_encode([
+                            'inline_keyboard' => [],
+                        ]),
+                    ]
+                );
+            } catch (Throwable $e) {
+                Log::warning('Force Join keyboard removal failed.');
+            }
+
+            // ادامه مسیر استاندارد استارت ربات
+            $update['message'] = [
+                'chat' => $callback['message']['chat'],
+                'from' => $callback['from'],
+                'text' => '/start',
+            ];
+
+            unset($update['callback_query']);
+
+            $forceJoinPassed = true;
+        }
+
+        // بررسی عضویت قبل از استارت و دریافت شماره
+        if (
+            !$forceJoinPassed &&
+            isset($update['message'])
+        ) {
+            $incoming = $update['message'];
+
+            $incomingText = trim(
+                $incoming['text'] ?? ''
+            );
+
+            $incomingUserId = (int) (
+                $incoming['from']['id'] ?? 0
+            );
+
+            $incomingChatId = (int) (
+                $incoming['chat']['id'] ?? 0
+            );
+
+            $incomingType = $incoming['chat']['type'] ?? '';
+
+            $isStart = $incomingText === '/start';
+
+            $isContact = isset($incoming['contact']);
+
+            if ($isStart || $isContact) {
+
+                if (
+                    !$incomingUserId ||
+                    $incomingUserId !== $incomingChatId ||
+                    $incomingType !== 'private'
+                ) {
+                    return response()->json(['ok' => true]);
+                }
+
+                if (!$forceJoin->ensureJoined(
+                    $incomingChatId,
+                    $incomingUserId
+                )) {
+                    return response()->json(['ok' => true]);
+                }
+            }
+        }
+
+        // ========== FORCE JOIN USER END ==========
+
+
+
        // پردازش کلیک دکمه‌های مدیر
 
         // پردازش کلیک دکمه‌های مدیر
@@ -974,6 +1155,12 @@ if (
         'callback_data' => 'admin_channels_list',
     ],
 ],
+                    [
+                        [
+                            'text' => '🔐 مدیریت جوین اجباری',
+                            'callback_data' => 'fj_panel',
+                        ],
+                    ],
 [
     [
         'text' => '📖 مدیریت استوری‌ها',
@@ -2350,6 +2537,12 @@ private function handleAdminChannelsCallback(
                             'callback_data' => 'admin_channels_list',
                         ],
                     ],
+                    [
+                        [
+                            'text' => '🔐 مدیریت جوین اجباری',
+                            'callback_data' => 'fj_panel',
+                        ],
+                    ],
                 ],
             ]
         );
@@ -2450,6 +2643,12 @@ private function handleAdminStoriesCallback(
                         [
                             'text' => '📢 مدیریت بانک کانال‌ها',
                             'callback_data' => 'admin_channels_list',
+                        ],
+                    ],
+                    [
+                        [
+                            'text' => '🔐 مدیریت جوین اجباری',
+                            'callback_data' => 'fj_panel',
                         ],
                     ],
                     [
