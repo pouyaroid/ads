@@ -17,7 +17,7 @@ class DepositRequestController extends Controller
     ) {
         $request->validate([
             'init_data' => ['nullable', 'string'],
-            'amount' => ['required', 'integer', 'min:500000'],
+            'amount' => ['required', 'integer', 'min:1', 'max:9007199254740991'],
         ]);
 
         try {
@@ -41,6 +41,7 @@ class DepositRequestController extends Controller
         if ($request->amount < $setting->minimum_amount) {
             return response()->json([
                 'success' => false,
+                'minimum_amount' => $setting->minimum_amount,
                 'message' => 'حداقل مبلغ شارژ ' .
                     number_format($setting->minimum_amount) .
                     ' تومان است.',

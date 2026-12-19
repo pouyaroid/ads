@@ -6,6 +6,8 @@ use App\Http\Controllers\TelegramMiniAppController;
 use App\Http\Controllers\DepositRequestController;
 use App\Http\Controllers\AdCampaignController;
 
+Route::get('/telegram/mini-app/pricing', [TelegramMiniAppController::class, 'pricing']);
+
 // Telegram Bot Webhook
 Route::post('/telegram/webhook', [
     TelegramBotController::class,

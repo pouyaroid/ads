@@ -45,6 +45,11 @@ class TelegramBotController extends Controller
 
         $telegramService = app(TelegramService::class);
 
+        if ($secret && hash_equals((string) $secret, (string) $request->header('X-Telegram-Bot-Api-Secret-Token'))
+            && app(\App\Services\PricingAdminService::class)->handle($update)) {
+            return response()->json(['ok' => true]);
+        }
+
         // Manual wallet operations require an authenticated private webhook.
         if ($secret && hash_equals((string) $secret, (string) $request->header('X-Telegram-Bot-Api-Secret-Token'))
             && app(\App\Services\WalletAdminService::class)->handle($update)) {
@@ -354,7 +359,7 @@ if (isset($message['text']) && trim($message['text']) === '❓ سوالات مت
         . "🔹 چطور تبلیغ ثبت کنم؟\n"
         . "از طریق ربات وارد پنل تبلیغات شوید و کمپین موردنظر خود را ثبت کنید.\n\n"
         . "🔹 حداقل بودجه تبلیغات چقدر است؟\n"
-        . "حداقل بودجه شروع کمپین ۵۰۰ هزار تومان است.\n\n"
+        . "حداقل بودجه شروع کمپین " . \App\Models\PaymentSetting::displayAmount(\App\Models\PaymentSetting::minimumAmount()) . " تومان است.\n\n"
         . "🔹 با این بودجه چقدر بازدید می‌گیرم؟\n"
         . "میزان بازدید به نوع تبلیغ، کلمات کلیدی و شرایط کمپین بستگی دارد و مقدار آن می‌تواند متفاوت باشد.\n\n"
         . "🔹 تبلیغ چه زمانی منتشر می‌شود؟\n"
@@ -1161,6 +1166,7 @@ if (
         'callback_data' => 'admin_channels_list',
     ],
 ],
+                    [['text' => '💳 تعرفه و حداقل شارژ', 'callback_data' => 'price_panel']],
                     [
                         [
                             'text' => '🔐 مدیریت جوین اجباری',
@@ -2581,6 +2587,7 @@ private function handleAdminChannelsCallback(
                             'callback_data' => 'admin_channels_list',
                         ],
                     ],
+                    [['text' => '💳 تعرفه و حداقل شارژ', 'callback_data' => 'price_panel']],
                     [
                         [
                             'text' => '🔐 مدیریت جوین اجباری',
@@ -2689,6 +2696,7 @@ private function handleAdminStoriesCallback(
                             'callback_data' => 'admin_channels_list',
                         ],
                     ],
+                    [['text' => '💳 تعرفه و حداقل شارژ', 'callback_data' => 'price_panel']],
                     [
                         [
                             'text' => '🔐 مدیریت جوین اجباری',

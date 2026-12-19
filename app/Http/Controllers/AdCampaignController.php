@@ -400,7 +400,7 @@ public function update(
     $validated = $request->validate([
         'init_data' => ['nullable', 'string'],
         'campaign_id' => ['required', 'integer', 'min:1'],
-        'budget' => ['required', 'integer', 'min:500000'],
+        'budget' => ['required', 'integer', 'min:1', 'max:9007199254740991'],
     ]);
 
     try {
@@ -439,6 +439,10 @@ public function update(
 
             if ($wallet->reserved_balance !== 0) {
                 throw new \RuntimeException('Unsettled legacy wallet');
+            }
+            $minimum = \App\Models\PaymentSetting::minimumAmount();
+            if ($budget < $minimum) {
+                return ['status' => 'below_minimum', 'minimum_amount' => $minimum];
             }
             $availableBalance = $wallet->balance;
 
@@ -496,6 +500,14 @@ public function update(
                 'success' => false,
                 'message' => 'کیف پول پیدا نشد.',
             ], 404);
+        }
+
+        if ($result['status'] === 'below_minimum') {
+            return response()->json([
+                'success' => false,
+                'minimum_amount' => $result['minimum_amount'],
+                'message' => 'حداقل بودجه کمپین ' . number_format($result['minimum_amount']) . ' تومان است.',
+            ], 422);
         }
 
         if ($result['status'] === 'insufficient_balance') {

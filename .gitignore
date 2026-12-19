@@ -61,3 +61,7 @@ Thumbs.db
 *.bak
 *.sql
 *.sql.gz
+
+# Dynamic pricing installer
+/dynamic-price/
+/dynamic-price.zip

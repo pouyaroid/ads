@@ -21,6 +21,20 @@ class PaymentSetting extends Model
         ];
     }
 
+    public static function minimumAmount(): int
+    {
+        // Keep the last tariff available to existing wallets if card deposits are paused.
+        return (int) (self::current()?->minimum_amount
+            ?? self::latest('id')->value('minimum_amount') ?? 500000);
+    }
+
+    public static function displayAmount(int $amount): string
+    {
+        return strtr(number_format($amount), array_combine(
+            str_split('0123456789,'), mb_str_split('۰۱۲۳۴۵۶۷۸۹٬')
+        ));
+    }
+
     public static function current(): ?self
     {
         return self::where('is_active', true)

@@ -1,4 +1,8 @@
 
+@php
+    $minimumToman = \App\Models\PaymentSetting::minimumAmount();
+    $minimumLabel = \App\Models\PaymentSetting::displayAmount($minimumToman);
+@endphp
 <!DOCTYPE html>
 <html lang="fa" dir="rtl">
 <head>
@@ -1620,7 +1624,7 @@
             <div class="pricing-option">
                 <span class="pricing-type">تبلیغات بنری</span>
                 <strong>۵,۰۰۰ بازدید</strong>
-                <span class="pricing-price">۵۰۰,۰۰۰ تومان</span>
+                <span class="pricing-price"><span data-min-price>{{ $minimumLabel }}</span> تومان</span>
             </div>
 
             <div class="pricing-divider"></div>
@@ -1628,7 +1632,7 @@
             <div class="pricing-option">
                 <span class="pricing-type">تبلیغات متنی</span>
                 <strong>۱۰,۰۰۰ بازدید</strong>
-                <span class="pricing-price">۵۰۰,۰۰۰ تومان</span>
+                <span class="pricing-price"><span data-min-price>{{ $minimumLabel }}</span> تومان</span>
             </div>
         </div>
     </div>
@@ -2447,16 +2451,16 @@
 
         <div class="section-title">
             <h3>مبلغ کمپین</h3>
-            <span>حداقل ۵۰۰ هزار تومان</span>
+            <span>حداقل <span data-min-price>{{ $minimumLabel }}</span> تومان</span>
         </div>
 
         <input
             type="number"
             id="campaignBudgetInput"
             class="amount-input"
-            min="500000"
-            step="10000"
-            placeholder="مثلاً ۱۰۰۰۰۰۰"
+            min="{{ $minimumToman }}"
+            step="1"
+            placeholder="مثلاً {{ $minimumLabel }}"
             inputmode="numeric"
             dir="ltr"
         >
@@ -2498,13 +2502,13 @@
                 type="number"
                 id="amountInput"
                 class="amount-input"
-                min="500000"
-                step="1000"
+                min="{{ $minimumToman }}"
+                step="1"
                 inputmode="numeric"
-                placeholder="مثلاً ۵۰۰۰۰۰"
+                placeholder="مثلاً {{ $minimumLabel }}"
             >
 
-            <div class="hint">حداقل مبلغ شارژ: ۵۰۰٬۰۰۰ تومان</div>
+            <div class="hint">حداقل مبلغ شارژ: <span data-min-price>{{ $minimumLabel }}</span> تومان</div>
 
             <div id="amountError" class="error-message"></div>
 
@@ -2759,6 +2763,37 @@ const initData = tg?.initData || '';
         })[character]);
     }
     let availableWalletBalance = 0;
+    let minimumToman = {{ $minimumToman }};
+    let priceRequest = 0;
+    async function refreshPrice() {
+        const ticket = ++priceRequest;
+        try {
+            const response = await fetch('/api/telegram/mini-app/pricing', {
+                cache: 'no-store', headers: {Accept: 'application/json'},
+                signal: typeof AbortSignal !== 'undefined' && AbortSignal.timeout ? AbortSignal.timeout(4500) : undefined
+            });
+            if (!response.ok) return;
+            const data = await response.json();
+            if (ticket === priceRequest) applyMinimum(data.minimum_amount);
+        } catch (_) {
+            // The submission endpoints also check the current price.
+        }
+    }
+    document.addEventListener('visibilitychange', () => {
+        if (!document.hidden) refreshPrice();
+    });
+    window.addEventListener('pageshow', event => { if (event.persisted) refreshPrice(); });
+    function applyMinimum(value) {
+        if (!Number.isSafeInteger(value) || value <= 0) return;
+        minimumToman = value;
+        const label = formatMoney(value);
+        document.querySelectorAll('[data-min-price]').forEach(el => el.textContent = label);
+        for (const id of ['amountInput', 'campaignBudgetInput']) {
+            const field = document.getElementById(id);
+            field.min = String(value);
+            field.placeholder = 'مثلاً ' + label;
+        }
+    }
 
     // احراز هویت کاربر
    async function authenticate() {
@@ -2787,6 +2822,7 @@ body: JSON.stringify({
             throw new Error(data.message || 'احراز هویت ناموفق بود.');
         }
 
+        applyMinimum(data.minimum_amount);
         // ذخیره موجودی قابل استفاده برای صفحه بودجه کمپین
         availableWalletBalance =
             Number(data.wallet.available_balance) || 0;
@@ -3120,8 +3156,16 @@ function showDashboard() {
 
         errorBox.innerText = '';
 
-        if (!Number.isSafeInteger(amount) || amount < 500000) {
-            errorBox.innerText = 'حداقل مبلغ شارژ ۵۰۰٬۰۰۰ تومان است.';
+        if (button.disabled) return;
+        button.disabled = true;
+        const previousMinimum = minimumToman;
+        try { await refreshPrice(); } finally { button.disabled = false; }
+        if (previousMinimum !== minimumToman) {
+            errorBox.textContent = "تعرفه تغییر کرد. مبلغ جدید را بررسی و دوباره تأیید کنید.";
+            return;
+        }
+        if (!Number.isSafeInteger(amount) || amount < minimumToman) {
+            errorBox.innerText = 'حداقل مبلغ شارژ ' + formatMoney(minimumToman) + ' تومان است.';
             return;
         }
 
@@ -3145,6 +3189,7 @@ function showDashboard() {
             const data = await response.json();
 
             if (!response.ok || !data.success) {
+                applyMinimum(data.minimum_amount);
                 throw new Error(data.message || 'ثبت درخواست ناموفق بود.');
             }
 
@@ -4866,9 +4911,17 @@ confirmCampaignBudgetButton.addEventListener('click', async () => {
     const budget =
         Number(campaignBudgetInput.value);
 
-    if (!Number.isSafeInteger(budget) || budget < 500000) {
+    if (confirmCampaignBudgetButton.disabled) return;
+        confirmCampaignBudgetButton.disabled = true;
+        const previousMinimum = minimumToman;
+        try { await refreshPrice(); } finally { confirmCampaignBudgetButton.disabled = false; }
+        if (previousMinimum !== minimumToman) {
+            campaignBudgetError.textContent = "تعرفه تغییر کرد. مبلغ جدید را بررسی و دوباره تأیید کنید.";
+            return;
+        }
+        if (!Number.isSafeInteger(budget) || budget < minimumToman) {
         campaignBudgetError.textContent =
-            'حداقل بودجه کمپین ۵۰۰ هزار تومان است.';
+            'حداقل بودجه کمپین ' + formatMoney(minimumToman) + ' تومان است.';
         return;
     }
 
@@ -4909,6 +4962,7 @@ confirmCampaignBudgetButton.addEventListener('click', async () => {
         const result = await response.json();
 
         if (!response.ok || !result.success) {
+            applyMinimum(result.minimum_amount);
             throw new Error(
                 result.message || 'ثبت کمپین ناموفق بود.'
             );

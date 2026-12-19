@@ -13,6 +13,12 @@ use RuntimeException;
 
 class TelegramMiniAppController extends Controller
 {
+    public function pricing(): JsonResponse
+    {
+        return response()->json(['minimum_amount' => \App\Models\PaymentSetting::minimumAmount()])
+            ->header('Cache-Control', 'no-store');
+    }
+
     public function authenticate(
     Request $request,
     TelegramMiniAppService $telegramMiniAppService
@@ -77,6 +83,7 @@ class TelegramMiniAppController extends Controller
         return response()->json([
             'success' => true,
             'message' => 'Authentication successful.',
+            'minimum_amount' => \App\Models\PaymentSetting::minimumAmount(),
 
             'user' => [
                 'id' => $user->id,
