@@ -89,11 +89,7 @@ class TelegramMiniAppController extends Controller
 
             'wallet' => [
                 'balance' => $wallet->balance,
-                'reserved_balance' => $wallet->reserved_balance,
-                'available_balance' => max(
-                    0,
-                    $wallet->balance - $wallet->reserved_balance
-                ),
+                'available_balance' => $wallet->balance,
             ],
 
             'campaigns' => $campaignStats,

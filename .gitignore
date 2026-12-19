@@ -48,3 +48,16 @@ Thumbs.db
 !/storage/framework/views/.gitignore
 !/storage/app/private/.gitignore
 !/storage/app/public/.gitignore
+
+# Local installation packages
+/wallet-admin.zip
+/wallet/
+/single-balance.zip
+/single-balance/
+
+# Backup files
+/ads-backups/
+*.backup
+*.bak
+*.sql
+*.sql.gz

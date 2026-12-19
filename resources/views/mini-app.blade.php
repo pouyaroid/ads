@@ -1590,19 +1590,12 @@
     <!-- موجودی -->
     <div class="wallet-balance-box">
         <div class="wallet-balance-info">
-            <span class="wallet-label">موجودی قابل استفاده</span>
+            <span class="wallet-label">موجودی کیف پول</span>
             <span class="wallet-unit">تومان</span>
         </div>
 
         <div class="wallet-amount" id="walletBalance">۰</div>
 
-        <div class="reserved">
-            <span>مبلغ رزروشده</span>
-            <strong>
-                <span id="reservedBalance">۰</span>
-                تومان
-            </strong>
-        </div>
     </div>
 
     <!-- عملیات کیف پول -->
@@ -2469,7 +2462,7 @@
         >
 
         <div class="hint">
-            این مبلغ یک‌بار برای کل کمپین رزرو می‌شود.
+            با ثبت نهایی، بودجه از کیف پول کسر می‌شود. در صورت رد کمپین، مبلغ کامل برمی‌گردد.
         </div>
 
         <div id="campaignBudgetError" class="error-message"></div>
@@ -2741,8 +2734,12 @@ const initData = tg?.initData || '';
     // عنوان انواع تراکنش
     function getTransactionType(type) {
         const types = {
+            admin_credit: 'افزایش دستی',
+            admin_debit: 'کاهش دستی',
             deposit: 'شارژ کیف پول',
-            campaign: 'خرید تبلیغ',
+            campaign: 'هزینه کمپین',
+            campaign_reserve: 'سابقه رزرو قبلی',
+            reserve_release: 'رفع رزرو قبلی',
             purchase: 'خرید سرویس',
             refund: 'بازگشت وجه',
             withdrawal: 'برداشت'
@@ -2802,9 +2799,6 @@ body: JSON.stringify({
         document.getElementById('walletBalance').innerText =
             formatMoney(availableWalletBalance);
 
-        // نمایش موجودی رزروشده
-        document.getElementById('reservedBalance').innerText =
-            formatMoney(data.wallet.reserved_balance);
         // نمایش آمار تبلیغات
         document.getElementById('totalCampaignsCount').innerText =
             formatMoney(data.campaigns.total);
@@ -3214,9 +3208,10 @@ function showDashboard() {
     // -------------------------------
 
     function renderTransaction(transaction) {
-        const isPositive = ['deposit', 'refund'].includes(transaction.type);
+        const isPositive = ['deposit', 'refund', 'admin_credit'].includes(transaction.type);
 
-        const amountText = (isPositive ? '+' : '-') +
+        const historical = ['campaign_reserve','reserve_release'].includes(transaction.type);
+        const amountText = historical ? 'بدون تغییر مانده' : (isPositive ? '+' : '-') +
             formatMoney(transaction.amount);
 
         const date = transaction.created_at
@@ -3235,7 +3230,7 @@ function showDashboard() {
                     <small>${description}</small>
                 </div>
 
-                <div class="transaction-amount ${isPositive ? 'positive' : 'negative'}">
+                <div class="transaction-amount ${historical ? '' : isPositive ? 'positive' : 'negative'}">
                     <strong>${amountText}</strong>
                     <small>موجودی: ${formatMoney(transaction.balance_after)} تومان</small>
                 </div>

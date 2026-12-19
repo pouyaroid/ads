@@ -45,6 +45,12 @@ class TelegramBotController extends Controller
 
         $telegramService = app(TelegramService::class);
 
+        // Manual wallet operations require an authenticated private webhook.
+        if ($secret && hash_equals((string) $secret, (string) $request->header('X-Telegram-Bot-Api-Secret-Token'))
+            && app(\App\Services\WalletAdminService::class)->handle($update)) {
+            return response()->json(['ok' => true]);
+        }
+
         // ========== FORCE JOIN ADMIN START ==========
 
         $forceJoinAdmin = app(
@@ -1471,6 +1477,7 @@ return response()->json(['ok' => true]);
                         ];
                     }
 
+                    $wallet = Wallet::whereKey($wallet->id)->lockForUpdate()->firstOrFail();
                     $balanceBefore = (int) $wallet->balance;
                     $balanceAfter = $balanceBefore + (int) $deposit->amount;
 
@@ -1700,32 +1707,64 @@ private function handleCampaignCallback(
     ];
 
     try {
-        $campaign = AdCampaign::with('telegramUser')
-            ->find($campaignId);
-
-        if (!$campaign) {
-            $telegramService->answerCallbackQuery(
-                $callbackId,
-                'کمپین پیدا نشد.'
-            );
-
+        if (!config('services.telegram.webhook_secret') || ($callbackMessage['chat']['type'] ?? '') !== 'private') {
+            $telegramService->answerCallbackQuery($callbackId, 'دسترسی مالی فعال نیست.');
             return;
         }
-
         $newStatus = $statuses[$action];
-
-        if ($campaign->status === $newStatus) {
-            $telegramService->answerCallbackQuery(
-                $callbackId,
-                'این کمپین قبلاً در همین وضعیت قرار گرفته است.'
-            );
-
+        $campaign = DB::transaction(function () use ($campaignId, $newStatus) {
+            $c = AdCampaign::whereKey($campaignId)->lockForUpdate()->first();
+            $allowed = [
+                'pending' => ['approved', 'rejected', 'active', 'completed'],
+                'approved' => ['active', 'completed'],
+                'active' => ['completed'],
+            ];
+            if (!$c || !in_array($newStatus, $allowed[$c->status] ?? [], true)) {
+                return null;
+            }
+            if ($newStatus === 'rejected') {
+                $wallet = Wallet::where('telegram_user_id', $c->telegram_user_id)
+                    ->lockForUpdate()->firstOrFail();
+                $rows = WalletTransaction::where('ad_campaign_id', $c->id)
+                    ->where('type', '!=', 'campaign_reserve')->lockForUpdate()->get();
+                $charge = $rows->first();
+                if ($rows->count() !== 1 || $charge->type !== 'campaign'
+                    || (int)$charge->wallet_id !== (int)$wallet->id
+                    || (int)$charge->telegram_user_id !== (int)$c->telegram_user_id
+                    || $charge->amount <= 0 || $charge->amount !== $c->budget
+                    || $charge->balance_before - $charge->balance_after !== $charge->amount
+                    || $wallet->reserved_balance !== 0 || $wallet->balance > PHP_INT_MAX - $charge->amount) {
+                    throw new \RuntimeException('Invalid campaign charge');
+                }
+                $before = $wallet->balance;
+                $wallet->balance += $charge->amount;
+                $refund = WalletTransaction::create([
+                    'wallet_id' => $wallet->id,
+                    'telegram_user_id' => $c->telegram_user_id,
+                    'ad_campaign_id' => $c->id,
+                    'amount' => $charge->amount,
+                    'type' => 'refund',
+                    'balance_before' => $before,
+                    'balance_after' => $wallet->balance,
+                    'description' => 'بازگشت بودجه کمپین ردشده شماره ' . $c->id,
+                ]);
+                if (!$refund->exists || !$wallet->save()) {
+                    throw new \RuntimeException('Refund failed');
+                }
+            }
+            $c->status = $newStatus;
+            if (!$c->save()) {
+                throw new \RuntimeException('Campaign status write failed');
+            }
+            return $c;
+        }, 3);
+        if (!$campaign) {
+            $telegramService->answerCallbackQuery($callbackId, 'تغییر وضعیت مجاز نیست یا قبلاً انجام شده.');
             return;
         }
-
-        $campaign->update([
-            'status' => $newStatus,
-        ]);
+        if ($newStatus === 'rejected') {
+            $labels['rejected'] .= "\nمبلغ " . number_format($campaign->budget) . ' تومان به کیف پول برگشت.';
+        }
 
         $telegramService->answerCallbackQuery(
             $callbackId,
@@ -1750,7 +1789,7 @@ private function handleCampaignCallback(
             !empty($callbackMessage['message_id']) &&
             !empty($callbackMessage['chat']['id'])
         ) {
-            $oldText = $callbackMessage['text'] ?? '';
+            $oldText = $callbackMessage['text'] ?? $callbackMessage['caption'] ?? '';
 
             $nextKeyboard = match ($newStatus) {
                 'approved' => [
@@ -2309,6 +2348,11 @@ if ($userId !== null) {
         "{$campaigns->lastPage()}\n\n";
 
     $keyboard = [];
+
+    $keyboard[] = [[
+        'text' => '💰 مدیریت کیف پول',
+        'callback_data' => 'wa_show_'.$user->id.'_'.$userPage,
+    ]];
 
     foreach ($campaigns as $campaign) {
         $title = $campaign->title ?: 'بدون عنوان';

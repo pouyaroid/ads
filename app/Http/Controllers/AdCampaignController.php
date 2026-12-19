@@ -303,6 +303,8 @@ public function update(
                 $isSearch
             ) {
 
+                $campaign = AdCampaign::whereKey($campaign->id)->where('status', 'draft')
+                    ->lockForUpdate()->firstOrFail();
                 $campaign->update([
                     'title' => trim($validated['title']),
                     'target_type' => $validated['target_type'],
@@ -435,10 +437,10 @@ public function update(
 
             $budget = (int) $validated['budget'];
 
-            $availableBalance = max(
-                0,
-                (int) $wallet->balance - (int) $wallet->reserved_balance
-            );
+            if ($wallet->reserved_balance !== 0) {
+                throw new \RuntimeException('Unsettled legacy wallet');
+            }
+            $availableBalance = $wallet->balance;
 
             if ($availableBalance < $budget) {
                 return [
@@ -448,27 +450,26 @@ public function update(
                 ];
             }
 
-            $reservedAfter = (int) $wallet->reserved_balance + $budget;
-
-            $wallet->update([
-                'reserved_balance' => $reservedAfter,
-            ]);
-
-            $campaign->update([
-                'budget' => $budget,
-                'status' => 'pending',
-            ]);
-
-            WalletTransaction::create([
+            if (WalletTransaction::where('ad_campaign_id', $campaign->id)->exists()) {
+                throw new \RuntimeException('Draft already has financial records');
+            }
+            $after = $availableBalance - $budget;
+            $wallet->balance = $after;
+            $campaign->budget = $budget;
+            $campaign->status = 'pending';
+            $entry = WalletTransaction::create([
                 'wallet_id' => $wallet->id,
                 'telegram_user_id' => $user->id,
                 'ad_campaign_id' => $campaign->id,
-                'type' => 'campaign_reserve',
+                'type' => 'campaign',
                 'amount' => $budget,
-                'balance_before' => (int) $wallet->balance,
-                'balance_after' => (int) $wallet->balance,
-                'description' => 'رزرو بودجه کمپین شماره ' . $campaign->id,
+                'balance_before' => $availableBalance,
+                'balance_after' => $after,
+                'description' => 'کسر بودجه کمپین شماره ' . $campaign->id,
             ]);
+            if (!$entry->exists || !$wallet->save() || !$campaign->save()) {
+                throw new \RuntimeException('Campaign debit failed');
+            }
 
             return [
                 'status' => 'published',

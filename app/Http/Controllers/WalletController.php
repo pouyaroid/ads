@@ -26,7 +26,6 @@ class WalletController extends Controller
             'success' => true,
             'wallet' => [
                 'balance' => $wallet->balance,
-                'reserved_balance' => $wallet->reserved_balance,
                 'available_balance' => $wallet->balance,
             ],
         ]);
