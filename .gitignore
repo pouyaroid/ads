@@ -74,3 +74,4 @@ Thumbs.db
 /ai-optimizer-final/
 /ai-optimizer-final.zip
 /ai-optimizer-prompt-update.php
+/storage/framework/ai-optimizer-*.lock
