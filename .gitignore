@@ -65,3 +65,12 @@ Thumbs.db
 # Dynamic pricing installer
 /dynamic-price/
 /dynamic-price.zip
+
+# AI text optimizer installer
+/ai-optimizer/
+/ai-optimizer.zip
+/ai-optimizer-ui-fix/
+/ai-optimizer-ui-fix.zip
+/ai-optimizer-final/
+/ai-optimizer-final.zip
+/ai-optimizer-prompt-update.php

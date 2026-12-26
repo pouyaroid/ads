@@ -5,8 +5,14 @@ use App\Http\Controllers\TelegramBotController;
 use App\Http\Controllers\TelegramMiniAppController;
 use App\Http\Controllers\DepositRequestController;
 use App\Http\Controllers\AdCampaignController;
+use App\Http\Controllers\AdTextOptimizerController;
 
 Route::get('/telegram/mini-app/pricing', [TelegramMiniAppController::class, 'pricing']);
+
+// AI ad text optimizer (separate from campaign registration)
+Route::post('/telegram/mini-app/ai-optimizer/status', [AdTextOptimizerController::class, 'status']);
+Route::post('/telegram/mini-app/ai-optimizer', [AdTextOptimizerController::class, 'optimize']);
+
 
 // Telegram Bot Webhook
 Route::post('/telegram/webhook', [

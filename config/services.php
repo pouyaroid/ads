@@ -40,6 +40,14 @@ return [
     'webhook_secret' => env('TELEGRAM_WEBHOOK_SECRET'),
     'admin_id' => env('TELEGRAM_ADMIN_ID'),
 ],
+    'ai_optimizer' => [
+        'enabled' => env('AI_ENABLED', false),
+        'base_url' => env('AI_BASE_URL', 'https://api.groq.com/openai/v1'),
+        'api_key' => env('AI_API_KEY', ''),
+        'model' => env('AI_MODEL', 'openai/gpt-oss-120b'),
+        'max_completion_tokens' => env('AI_MAX_COMPLETION_TOKENS', 1600),
+        'max_token_parameter' => env('AI_MAX_TOKEN_PARAMETER', 'max_completion_tokens'),
+    ],
 'telegram_ads' => [
     'token' => env('TELEGRAM_ADS_API_TOKEN'),
     'base_url' => 'https://promoteapi.telegram.org',

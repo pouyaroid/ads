@@ -9,6 +9,9 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
     <title>پنل تبلیغات</title>
+    <style>
+        @include('partials.ad-text-optimizer-styles')
+    </style>
 
     <style>
         @import url('https://fonts.googleapis.com/css2?family=Vazirmatn:wght@100..900&display=swap');
@@ -2198,55 +2201,42 @@
 <!-- End Channel Bank Modal -->
 </section>
 <section id="adContentPage" class="hidden">
-
     <button class="back-btn" id="adContentBackButton">
-        → بازگشت به هدف‌گذاری کانال
+        → بازگشت به هدف‌گذاری
     </button>
 
-    <div class="panel">
+    <div class="panel ad-copy-panel">
+        <div class="ad-copy-header">
+            <h2>متن تبلیغ</h2>
+            <p>متن خود را بنویسید یا با کمک هوش مصنوعی بهترش کنید.</p>
+        </div>
 
-        <h2>متن تبلیغ</h2>
+        @include('partials.ad-text-optimizer')
 
-        <p class="description">
-            متن تبلیغ خود را وارد کنید. متن باید کوتاه و جذاب باشد.
-        </p>
-
-        <div class="section-title">
-            <h3>متن تبلیغ</h3>
-            <span id="adTextCounter">۰ / ۱۶۰</span>
+        <div class="ad-copy-label">
+            <label for="adTextInput">متن تبلیغ شما</label>
+            <span id="adTextCounter" dir="ltr" aria-live="polite">۰ / ۱۶۰</span>
         </div>
 
         <textarea
             id="adTextInput"
             class="ad-textarea"
             maxlength="160"
-            rows="6"
-            placeholder="متن تبلیغ خود را اینجا بنویسید..."
+            rows="4"
+            placeholder="متن تبلیغ خود را اینجا بنویسید…"
         ></textarea>
-
-        <div class="hint">
-            حداکثر ۱۶۰ کاراکتر.
-        </div>
-
         <div id="adTextError" class="error-message"></div>
 
-        <div class="target-summary">
-            کانال‌های انتخاب‌شده:
+        <div class="ad-copy-target">
+            <span id="adSelectedTargetLabel">کانال‌های انتخاب‌شده</span>
             <strong id="adSelectedChannelsCount">۰</strong>
         </div>
 
-        <button
-            type="button"
-            class="primary-btn"
-            id="continueAdContentButton"
-        >
-            ادامه
+        <button type="button" class="primary-btn" id="continueAdContentButton">
+            ادامه به تصویر و لینک
         </button>
-
         <div id="continueAdContentError" class="error-message"></div>
-
     </div>
-
 </section>
 
 <section id="adDetailsPage" class="hidden">
@@ -2697,6 +2687,9 @@
 </div>
 
 <script src="https://telegram.org/js/telegram-web-app.js"></script>
+<script>
+@include('partials.ad-text-optimizer-script')
+</script>
 
 <script>
     const statusBox = document.getElementById('status');
@@ -4509,6 +4502,13 @@ const adTextInput = document.getElementById('adTextInput');
 const adTextCounter = document.getElementById('adTextCounter');
 const adTextError = document.getElementById('adTextError');
 
+const adTextOptimizer = window.AdTextOptimizer?.mount({
+    textInput: adTextInput,
+    initData,
+    getTargetType: () => selectedTargetType,
+    formatNumber: formatMoney
+});
+
 const adSelectedChannelsCount =
     document.getElementById('adSelectedChannelsCount');
 
@@ -4526,18 +4526,21 @@ function showAdContentPage() {
     searchKeywordsPage.classList.add('hidden');
     adContentPage.classList.remove('hidden');
 
+    const targetLabel = document.getElementById('adSelectedTargetLabel');
     if (selectedTargetType === 'search') {
-        adSelectedChannelsCount.textContent =
-            formatMoney(selectedSearchKeywords.length);
+        targetLabel.textContent = 'عبارت‌های انتخاب‌شده';
+        adSelectedChannelsCount.textContent = formatMoney(selectedSearchKeywords.length);
     } else if (selectedTargetType === 'bot') {
-    adSelectedChannelsCount.textContent =
-        formatMoney(selectedBots.length);
-} else {
-    adSelectedChannelsCount.textContent =
-        formatMoney(selectedChannels.length);
-}
+        targetLabel.textContent = 'ربات‌های انتخاب‌شده';
+        adSelectedChannelsCount.textContent = formatMoney(selectedBots.length);
+    } else {
+        targetLabel.textContent = 'کانال‌های انتخاب‌شده';
+        adSelectedChannelsCount.textContent = formatMoney(selectedChannels.length);
+    }
 
-    adTextInput.focus();
+    // Do not open the mobile keyboard automatically. The AI card is visible
+    // above the manual editor immediately on entering this step.
+    adTextOptimizer?.enter();
 
     window.scrollTo({
         top: 0,
@@ -4548,6 +4551,7 @@ function showAdContentPage() {
 
 // بازگشت به هدف‌گذاری کانال
 adContentBackButton.addEventListener('click', () => {
+    adTextOptimizer?.leave();
     adContentPage.classList.add('hidden');
 
     if (selectedTargetType === 'search') {
@@ -5038,6 +5042,7 @@ continueAdContentButton.addEventListener('click', () => {
 
 
     // رفتن به صفحه تصویر و لینک
+    adTextOptimizer?.leave();
     adContentPage.classList.add('hidden');
     adDetailsPage.classList.remove('hidden');
 
@@ -5053,6 +5058,7 @@ adDetailsBackButton.addEventListener('click', () => {
 
     adDetailsPage.classList.add('hidden');
     adContentPage.classList.remove('hidden');
+    adTextOptimizer?.enter();
 
     window.scrollTo({
         top: 0,
