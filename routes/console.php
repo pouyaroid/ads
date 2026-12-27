@@ -6,3 +6,9 @@ use Illuminate\Support\Facades\Artisan;
 Artisan::command('inspire', function () {
     $this->comment(Inspiring::quote());
 })->purpose('Display an inspiring quote');
+
+\Illuminate\Support\Facades\Schedule::command('ads:backup')
+    ->timezone('Asia/Tehran')
+    ->twiceDaily(0, 12)
+    ->withoutOverlapping(30)
+    ->appendOutputTo(storage_path('logs/ads-backup.log'));
