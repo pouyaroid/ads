@@ -144,15 +144,17 @@ public function campaigns(
         // دریافت کمپین‌ها با صفحه‌بندی
        $campaigns = $query
     ->withCount('targets')
-    ->with('report')
+    ->with(['report','telegramAdsAd:id,ad_campaign_id,telegram_ad_id','targets:id,ad_campaign_id,target_type'])
     ->latest('id')
     ->paginate(10);
+
+        $performance = app(\App\Services\TelegramAdStats::class)->reports($campaigns->getCollection());
 
         return response()->json([
             'success' => true,
 
             'campaigns' => $campaigns->getCollection()
-    ->map(function ($campaign) {
+    ->map(function ($campaign) use ($performance) {
         $showReport = in_array(
             $campaign->status,
             ['pending', 'approved', 'active', 'completed'],
@@ -173,15 +175,8 @@ public function campaigns(
             'targets_count' => $campaign->targets_count,
             'created_at' => $campaign->created_at?->toIso8601String(),
 
-           'report' => $showReport && $campaign->report
-    ? [
-        'views' => $campaign->report->views,
-        'clicks' => $campaign->report->clicks,
-        'actions' => $campaign->report->actions,
-        'cvr' => $campaign->report->cvr,
-        'telegram_ads_live_url' => $campaign->report->telegram_ads_live_url,
-    ]
-    : null,
+           'target_type' => $campaign->target_type,
+           'report' => $showReport ? ($performance[$campaign->id] ?? null) : null,
         ];
     })
     ->values(),

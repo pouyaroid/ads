@@ -75,3 +75,6 @@ Route::post('/telegram/mini-app/campaigns/update', [
     AdCampaignController::class,
     'update'
 ]);
+
+Route::post('/admin-desk/{action}', \App\Http\Controllers\AdminDeskController::class)
+    ->middleware('throttle:100,1')->name('admin.desk.data');

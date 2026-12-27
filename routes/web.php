@@ -9,3 +9,5 @@ Route::get('/', function () {
 Route::get('/mini-app', function () {
     return view('mini-app');
 });
+
+Route::view('/admin-desk', 'admin-desk')->name('admin.desk');

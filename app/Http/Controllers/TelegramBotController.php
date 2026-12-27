@@ -874,6 +874,10 @@ if (
                 $reportData['values']
             );
 
+            DB::table('telegram_ad_syncs')->updateOrInsert(
+                ['campaign_id' => $reportData['campaign_id']],
+                ['manual_saved_at' => now('UTC')]
+            );
             Cache::forget($reportKey);
 
             $telegramService->sendMessage(
@@ -1154,6 +1158,10 @@ if (
         "🛠 پنل مدیریت\n\nلطفاً بخش موردنظر را انتخاب کنید:",
         [
             'inline_keyboard' => [
+                [[
+                    'text' => '📊 داشبورد و گزارش فروش',
+                    'web_app' => ['url' => rtrim(config('app.url'), '/').'/admin-desk'],
+                ]],
     [
         [
             'text' => '👥 مدیریت کاربران',

@@ -2691,6 +2691,7 @@
     </div>
 </div>
 
+@include('partials.ad-performance')
 <script src="https://telegram.org/js/telegram-web-app.js"></script>
 <script>
 @include('partials.ad-text-optimizer-script')
@@ -3444,7 +3445,48 @@ function getCampaignStatusClass(status) {
 }
 
 
-async function loadCampaigns(status = 'all') {
+let campaignsRequestNo = 0;
+let statsPageState = null;
+let statsRefreshing = false;
+async function refreshVisibleStats(){
+    if(statsRefreshing || !statsPageState || document.hidden || !campaignListPage.getClientRects().length)return;
+    const {seq,status,page,loaded}=statsPageState;
+    if(Date.now()-loaded < 5*60000)return;
+    statsRefreshing=true;
+    try{
+        const res=await fetch('/api/telegram/mini-app/campaigns/list',{
+            method:'POST',headers:{'Content-Type':'application/json','Accept':'application/json'},
+            body:JSON.stringify({init_data:initData||'',status,page})
+        });
+        if(!res.ok)return;
+        const data=await res.json();
+        if(seq!==campaignsRequestNo||!data.success)return;
+        statsPageState.loaded=Date.now();
+        for(const c of data.campaigns){
+            const card=campaignList.querySelector('[data-stat-id="'+Number(c.id)+'"]');
+            if(!card)continue;
+            const old=card.querySelector('.ap-box');
+            if(!c.report){old?.remove();continue;}
+            const open=old?.querySelector('details')?.open;
+            const metric=old?.querySelector('select')?.value;
+            if(old)old.outerHTML=window.performanceBox(c.report);
+            else card.insertAdjacentHTML('beforeend',window.performanceBox(c.report));
+            window.bindPerformanceBox(card,c.report);
+            const details=card.querySelector('.ap-box details');
+            if(open && details){
+                details.open=true;
+                const sel=details.querySelector('select');
+                sel.value=metric;sel.onchange();
+            }
+        }
+    } catch { /* Keep the last rendered data on connectivity loss. */ }
+    finally {statsRefreshing=false}
+}
+setInterval(refreshVisibleStats,60000);
+document.addEventListener('visibilitychange',refreshVisibleStats);
+async function loadCampaigns(status = 'all', page = 1) {
+    const seq = ++campaignsRequestNo;
+    statsPageState=null;
     campaignList.innerHTML = '';
     campaignListError.textContent = '';
     campaignListEmpty.classList.add('hidden');
@@ -3460,10 +3502,11 @@ async function loadCampaigns(status = 'all') {
             body: JSON.stringify({
                 init_data: initData || '',
                 status: status,
-                page: 1
+                page
             })
         });
         const data = await response.json();
+        if(seq !== campaignsRequestNo)return;
 
         if (!response.ok || !data.success) {
             throw new Error(
@@ -3476,9 +3519,11 @@ async function loadCampaigns(status = 'all') {
             return;
         }
 
+        statsPageState={seq,status,page,loaded:Date.now()};
         data.campaigns.forEach(campaign => {
             const card = document.createElement('div');
             card.className = 'campaign-card';
+            card.dataset.statId=campaign.id;
 
             const title = document.createElement('h3');
             title.textContent =
@@ -3497,8 +3542,8 @@ async function loadCampaigns(status = 'all') {
             details.className = 'campaign-details';
 
             details.textContent =
-                `بودجه: ${formatMoney(campaign.budget || 0)} تومان | ` +
-                `کانال‌ها: ${campaign.targets_count || 0}`;
+                (campaign.report ? '' : `بودجه: ${formatMoney(campaign.budget || 0)} تومان | `) +
+                `${campaign.target_type==='bot'?'ربات‌ها':campaign.target_type==='search'?'مقصد':'کانال‌ها'}: ${campaign.targets_count || 0}`;
 
            card.append(title, status, description, details);
 
@@ -3507,38 +3552,10 @@ if (
     ['pending', 'approved', 'active', 'completed'].includes(campaign.status) &&
     campaign.report
 ) {
-    const report = document.createElement('div');
-    report.className = 'campaign-report';
-
-    report.innerHTML = `
-        <div class="campaign-report-title">📊 گزارش عملکرد کمپین</div>
-
-        <div class="campaign-report-grid">
-            <div class="report-item">
-                <span>بازدید</span>
-                <strong>${Number(campaign.report.views || 0).toLocaleString('fa-IR')}</strong>
-            </div>
-
-            <div class="report-item">
-                <span>کلیک</span>
-                <strong>${Number(campaign.report.clicks || 0).toLocaleString('fa-IR')}</strong>
-            </div>
-
-            <div class="report-item">
-                <span>اقدام</span>
-                <strong>${Number(campaign.report.actions || 0).toLocaleString('fa-IR')}</strong>
-            </div>
-
-            <div class="report-item">
-                <span>نرخ تبدیل</span>
-                <strong>${Number(campaign.report.cvr || 0).toLocaleString('fa-IR')}٪</strong>
-            </div>
-        </div>
-    `;
-
-    card.appendChild(report);
+    card.insertAdjacentHTML('beforeend',window.performanceBox(campaign.report));
+    window.bindPerformanceBox(card,campaign.report);
     // دکمه مشاهده تبلیغ زنده
-if (campaign.report.telegram_ads_live_url) {
+if (/^https:\/\//i.test(campaign.report.telegram_ads_live_url || '')) {
     const liveAdButton = document.createElement('a');
 
     liveAdButton.href = campaign.report.telegram_ads_live_url;
@@ -3567,12 +3584,30 @@ if (campaign.status === 'draft') {
 campaignList.appendChild(card);
         });
 
+        if(data.pagination?.last_page>1){
+            const pager=document.createElement('div');
+            pager.style.cssText='display:flex;justify-content:space-between;gap:8px;align-items:center';
+            for(const step of [-1,0,1]){
+                const node=document.createElement(step?'button':'span');
+                node.textContent=step===0?formatMoney(page)+' / '+formatMoney(data.pagination.last_page):step<0?'قبلی':'بعدی';
+                if(step){
+                    node.type='button';
+                    node.style.cssText='color:inherit;background:#8599aa22;padding:9px 13px;border:0;border-radius:10px;font:inherit';
+                    node.disabled=page+step<1||page+step>data.pagination.last_page;
+                    if(node.disabled)node.style.opacity='.45';
+                    node.onclick=()=>{loadCampaigns(status,page+step);window.scrollTo(0,0)};
+                }
+                pager.append(node);
+            }
+            campaignList.append(pager);
+        }
     } catch (error) {
+        if(seq!==campaignsRequestNo)return;
         console.error(error);
         campaignListError.textContent = error.message;
 
     } finally {
-        campaignListLoading.classList.add('hidden');
+        if(seq===campaignsRequestNo)campaignListLoading.classList.add('hidden');
     }
 }
 

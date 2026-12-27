@@ -12,3 +12,8 @@ Artisan::command('inspire', function () {
     ->twiceDaily(0, 12)
     ->withoutOverlapping(30)
     ->appendOutputTo(storage_path('logs/ads-backup.log'));
+
+\Illuminate\Support\Facades\Schedule::command('ads:sync-stats')
+    ->everyFiveMinutes()
+    ->withoutOverlapping(60)
+    ->appendOutputTo(storage_path('logs/ads-stats.log'));
