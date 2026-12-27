@@ -67,7 +67,7 @@ public function store(
             ? ['required', 'string', 'max:255', 'regex:/\S/', 'distinct:ignore_case']
             : ['prohibited'],
 
-        'image' => $isSearch
+        'image' => $request->input('target_type') !== 'channel'
             ? ['prohibited']
             : ['nullable', 'image', 'mimes:jpg,jpeg,png,webp', 'max:5120'],
     ];
@@ -80,7 +80,7 @@ public function store(
 
         $imagePath = null;
 
-        if (!$isSearch && $request->hasFile('image')) {
+        if ($validated['target_type'] === 'channel' && $request->hasFile('image')) {
             $imagePath = $request->file('image')
                 ->store('ad-campaigns', 'public');
         }
@@ -264,7 +264,7 @@ public function update(
             ? ['required', 'string', 'max:255', 'regex:/\S/', 'distinct:ignore_case']
             : ['prohibited'],
 
-        'image' => $isSearch
+        'image' => $request->input('target_type') !== 'channel'
             ? ['prohibited']
             : ['nullable', 'image', 'mimes:jpg,jpeg,png,webp', 'max:5120'],
     ];
@@ -289,7 +289,7 @@ public function update(
         $oldImagePath = $campaign->image_path;
         $newImagePath = null;
 
-        if (!$isSearch && $request->hasFile('image')) {
+        if ($validated['target_type'] === 'channel' && $request->hasFile('image')) {
             $newImagePath = $request->file('image')
                 ->store('ad-campaigns', 'public');
         }
@@ -317,7 +317,7 @@ public function update(
                         ? ''
                         : $validated['destination_url'],
 
-                    'image_path' => $isSearch
+                    'image_path' => $validated['target_type'] !== 'channel'
                         ? null
                         : ($newImagePath ?? $campaign->image_path),
                 ]);
@@ -365,10 +365,10 @@ public function update(
             throw $e;
         }
 
-        // حذف تصویر قبلی در صورت جایگزینی یا تبدیل به Search
+        // حذف تصویر قبلی در صورت جایگزینی یا تغییر به ربات یا جستجو
         if (
             $oldImagePath &&
-            ($isSearch || $newImagePath)
+            ($validated['target_type'] !== 'channel' || $newImagePath)
         ) {
             Storage::disk('public')->delete($oldImagePath);
         }

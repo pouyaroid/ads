@@ -2232,6 +2232,7 @@
             <strong id="adSelectedChannelsCount">۰</strong>
         </div>
 
+        <div id="botDestinationSlot"></div>
         <button type="button" class="primary-btn" id="continueAdContentButton">
             ادامه به تصویر و لینک
         </button>
@@ -2292,6 +2293,8 @@
 
         <div class="divider-space"></div>
 
+        <div id="channelDestinationSlot">
+        <div id="adDestinationFields">
         <div class="section-title">
             <h3>لینک مقصد</h3>
             <span>ضروری</span>
@@ -2316,6 +2319,8 @@
         
 
         <div id="adDetailsError" class="error-message"></div>
+        </div>
+        </div>
 
         <button
             type="button"
@@ -4521,6 +4526,16 @@ const continueAdContentError =
 
 // باز کردن صفحه متن تبلیغ
 function showAdContentPage() {
+    const isBot = selectedTargetType === 'bot';
+    document.getElementById(isBot ? 'botDestinationSlot' : 'channelDestinationSlot')
+        .appendChild(document.getElementById('adDestinationFields'));
+    continueAdContentButton.textContent = isBot ? 'ادامه به پیش‌نمایش' : 'ادامه به تصویر و لینک';
+    adDetailsError.textContent = '';
+    if (isBot) {
+        adImageInput.value = '';
+        adImagePreview.removeAttribute('src');
+        adImagePreviewBox.classList.add('hidden');
+    }
     channelTargetPage.classList.add('hidden');
     botTargetPage.classList.add('hidden');
     searchKeywordsPage.classList.add('hidden');
@@ -4752,6 +4767,8 @@ adPreviewBackButton.addEventListener('click', () => {
         adPreviewBackButton.textContent =
             '→ بازگشت';
 
+    } else if (selectedTargetType === 'bot') {
+        showAdContentPage();
     } else {
 
         adDetailsPage.classList.remove('hidden');
@@ -4823,7 +4840,7 @@ selectedTargets.forEach((target) => {
 });
 
     // تصویر تبلیغ عادی
-    if (adImageInput.files[0]) {
+    if (selectedTargetType === 'channel' && adImageInput.files[0]) {
         formData.append('image', adImageInput.files[0]);
     }
 }
@@ -5041,6 +5058,10 @@ continueAdContentButton.addEventListener('click', () => {
 
 
 
+    if (selectedTargetType === 'bot') {
+        showAdDetailsPreview();
+        return;
+    }
     // رفتن به صفحه تصویر و لینک
     adTextOptimizer?.leave();
     adContentPage.classList.add('hidden');
@@ -5093,6 +5114,7 @@ adImageInput.addEventListener('change', () => {
     const reader = new FileReader();
 
     reader.onload = (event) => {
+        if (selectedTargetType !== 'channel' || adImageInput.files[0] !== file) return;
         adImagePreview.src = event.target.result;
         adImagePreviewBox.classList.remove('hidden');
     };
@@ -5111,7 +5133,9 @@ removeAdImageButton.addEventListener('click', () => {
 
 
 // ادامه و رفتن به پیش‌نمایش
-continueAdDetailsButton.addEventListener('click', () => {
+continueAdDetailsButton.addEventListener('click', showAdDetailsPreview);
+
+function showAdDetailsPreview() {
 
     adDetailsError.textContent = '';
     
@@ -5224,12 +5248,19 @@ continueAdDetailsButton.addEventListener('click', () => {
 
     } else {
 
-        selectedChannels.forEach((channel) => {
+        const isBot = selectedTargetType === 'bot';
+        const targets = isBot ? selectedBots : selectedChannels;
+        document.getElementById('previewTargetsTitle').textContent =
+            isBot ? 'ربات‌های هدف' : 'کانال‌های هدف';
+        document.getElementById('previewTextSection').classList.remove('hidden');
+        document.getElementById('previewDestinationSection').classList.remove('hidden');
+
+        targets.forEach((target) => {
 
             const item =
                 document.createElement('div');
 
-            item.textContent = channel;
+            item.textContent = target;
             item.style.marginBottom = '6px';
 
             previewChannels.appendChild(item);
@@ -5243,8 +5274,7 @@ continueAdDetailsButton.addEventListener('click', () => {
 
 
     // تصویر
-    const imageFile =
-        adImageInput.files[0];
+    const imageFile = selectedTargetType === 'channel' ? adImageInput.files[0] : null;
 
     if (imageFile) {
 
@@ -5252,6 +5282,7 @@ continueAdDetailsButton.addEventListener('click', () => {
 
         reader.onload = (event) => {
 
+            if (selectedTargetType !== 'channel' || adImageInput.files[0] !== imageFile) return;
             previewAdImage.src =
                 event.target.result;
 
@@ -5268,6 +5299,10 @@ continueAdDetailsButton.addEventListener('click', () => {
     }
 
 
+    if (selectedTargetType === 'bot') {
+        adTextOptimizer?.leave();
+        adContentPage.classList.add('hidden');
+    }
     // رفتن به صفحه پیش‌نمایش
     adDetailsPage.classList.add('hidden');
 
@@ -5278,7 +5313,7 @@ continueAdDetailsButton.addEventListener('click', () => {
         behavior: 'smooth'
     });
 
-});
+}
 // ذخیره پیش‌نویس تبلیغ
 const saveAdDraftButton =
     document.getElementById('saveAdDraftButton');
@@ -5346,7 +5381,7 @@ selectedTargets.forEach((target) => {
     formData.append('targets[]', target);
 });
             // تصویر فقط برای Channel و Bot
-            if (adImageInput.files[0]) {
+            if (selectedTargetType === 'channel' && adImageInput.files[0]) {
                 formData.append(
                     'image',
                     adImageInput.files[0]
@@ -5569,7 +5604,7 @@ async function openDraftCampaign(campaignId) {
         // تصویر قبلی کمپین
         adImageInput.value = '';
 
-        if (campaign.image_url) {
+        if (selectedTargetType === 'channel' && campaign.image_url) {
 
             adImagePreview.src =
                 campaign.image_url;
