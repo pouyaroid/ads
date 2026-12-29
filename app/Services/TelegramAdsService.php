@@ -58,6 +58,7 @@ class TelegramAdsService
         ];
 
         switch ($campaign->target_type) {
+            case 'users':
             case 'channel':
                 $channelIds = $targetRows
                     ->where('target_type', 'channel')
@@ -74,7 +75,9 @@ class TelegramAdsService
                 }
 
                 $payload['placement'] = 'channel_post';
-                $payload['target'] = [
+                $payload['target'] = $campaign->target_type === 'users'
+                    ? UserAudience::target($campaign->audience, $channelIds)
+                    : [
                     'type' => 'channels',
                     'channel_ids' => $channelIds,
                 ];

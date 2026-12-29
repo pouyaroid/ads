@@ -40,7 +40,7 @@ const icon=k=>`<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke
 $('brand').innerHTML=icon('brand');$('refresh').innerHTML=icon('refresh');
 const tabs={dashboard:'داشبورد',campaigns:'کمپین‌ها',reports:'گزارش‌ساز',people:'کاربران',money:'امور مالی'};
 const statusNames={draft:'پیش‌نویس',pending:'در انتظار',approved:'تأییدشده',active:'فعال',completed:'تکمیل‌شده',rejected:'ردشده'};
-const types={channel:'کانال',bot:'ربات',search:'جستجو'},tx={deposit:'واریز',campaign:'کسر بودجه',refund:'برگشتی',admin_credit:'افزایش دستی',admin_debit:'کاهش دستی',campaign_reserve:'رزرو قدیمی'};
+const types={users:'کاربران',channel:'کانال',bot:'ربات',search:'جستجو'},tx={deposit:'واریز',campaign:'کسر بودجه',refund:'برگشتی',admin_credit:'افزایش دستی',admin_debit:'کاهش دستی',campaign_reserve:'رزرو قدیمی'};
 const h=x=>String(x??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const digits=x=>String(x).replace(/[۰-۹٠-٩]/g,c=>String(c.charCodeAt(0)%16));
 const n=x=>Number(x||0).toLocaleString('fa-IR',{maximumFractionDigits:2}), money=x=>n(x)+' تومان';
@@ -198,7 +198,8 @@ function detail(c){
  ${c.text?'<h3>متن تبلیغ</h3><p>'+h(c.text)+'</p>':''}
  ${c.photo?`<img alt="تصویر تبلیغ" src="${h(c.photo)}">`:''}
  ${c.keywords.length?'<h3>عبارت‌های جستجو</h3><p>'+c.keywords.map(h).join('، ')+'</p>':''}
- <h3>${c.type==='bot'?'ربات‌های هدف':c.type==='channel'?'کانال‌های هدف':'مقصد جستجو'}</h3>
+ ${c.type==='users'?'<p>👥 '+h(c.audience)+'</p>':''}
+ <h3>${c.type==='users'?'مخاطبان کانال‌ها':c.type==='bot'?'ربات‌های هدف':c.type==='channel'?'کانال‌های هدف':'مقصد جستجو'}</h3>
  <p dir="auto">${c.targets.map(t=>h(t.target_username)+(c.type==='search'?' · '+h(types[t.target_type]):'')).join('، ')||'—'}</p>
  ${c.destination?'<h3>لینک مقصد</h3><p dir="auto">'+h(c.destination)+'</p>':''}
  ${reportControls(c,report)}

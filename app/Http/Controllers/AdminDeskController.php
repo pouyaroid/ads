@@ -234,7 +234,7 @@ final class AdminDeskController extends Controller
         $c = $this->base()->with(['targets', 'keywords', 'report', 'telegramUser.wallet'])->whereKey($id)->firstOrFail();
         $u = $c->telegramUser;
 
-        return $this->row($c) + ['text' => $c->ad_text, 'destination' => $c->destination_url, 'targets' => $c->targets->map->only(['target_username', 'target_type']), 'keywords' => $c->keywords->pluck('keyword'), 'report' => app(TelegramAdStats::class)->reports([$c], true)[$c->id] ?? null,
+        return $this->row($c) + ['audience' => \App\Services\UserAudience::summary($c->audience), 'text' => $c->ad_text, 'destination' => $c->destination_url, 'targets' => $c->targets->map->only(['target_username', 'target_type']), 'keywords' => $c->keywords->pluck('keyword'), 'report' => app(TelegramAdStats::class)->reports([$c], true)[$c->id] ?? null,
             'photo' => $c->image_path ? Storage::disk('public')->url($c->image_path) : null,
             'phone' => $u->phone, 'joined' => $u->created_at, 'verified' => $u->contact_verified_at, 'balance' => $u->wallet?->balance ?? 0, 'total' => AdCampaign::where('telegram_user_id', $u->id)->count()];
     }

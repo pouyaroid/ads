@@ -3,6 +3,7 @@
 namespace App\Http\Controllers;
 
 use App\Models\AdCampaign;
+use App\Services\UserAudience;
 use App\Services\TelegramService;
 use App\Models\Wallet;
 use App\Models\WalletTransaction;
@@ -27,7 +28,7 @@ public function store(
         'init_data' => ['nullable', 'string'],
         'title' => ['required', 'string', 'min:3', 'max:100'],
 
-        'target_type' => ['required', 'in:channel,bot,search'],
+        'target_type' => ['required', 'in:channel,bot,search,users'],
 
         'ad_text' => $isSearch
             ? ['prohibited']
@@ -67,12 +68,18 @@ public function store(
             ? ['required', 'string', 'max:255', 'regex:/\S/', 'distinct:ignore_case']
             : ['prohibited'],
 
-        'image' => $request->input('target_type') !== 'channel'
+        'remove_image' => ['sometimes', 'boolean'],
+        'image' => !in_array($request->input('target_type'), ['channel','users'], true)
             ? ['prohibited']
             : ['nullable', 'image', 'mimes:jpg,jpeg,png,webp', 'max:5120'],
     ];
 
-    $validated = $request->validate($rules);
+    $rules = array_replace($rules, UserAudience::rules($request->input('target_type') === 'users'));
+    $validated = $request->validate($rules, [
+        'image.dimensions' => 'حداقل ابعاد تصویر ۶۴۰ در ۳۶۰ پیکسل است.',
+        'image.mimes' => 'فرمت تصویر معتبر نیست.',
+        'image.max' => 'حجم تصویر باید حداکثر ۵ مگابایت باشد.',
+    ]);
 
     try {
 
@@ -80,7 +87,7 @@ public function store(
 
         $imagePath = null;
 
-        if ($validated['target_type'] === 'channel' && $request->hasFile('image')) {
+        if (in_array($validated['target_type'], ['channel','users'], true) && $request->hasFile('image')) {
             $imagePath = $request->file('image')
                 ->store('ad-campaigns', 'public');
         }
@@ -98,6 +105,7 @@ public function store(
                     'telegram_user_id' => $user->id,
                     'title' => trim($validated['title']),
                     'target_type' => $validated['target_type'],
+                    'audience' => $validated['audience'] ?? null,
                     'ad_text' => $isSearch ? '' : $validated['ad_text'],
                     'destination_url' => $isSearch ? '' : $validated['destination_url'],
                     'image_path' => $imagePath,
@@ -106,7 +114,7 @@ public function store(
 
                 $destinationType = $isSearch
                     ? $validated['destination_type']
-                    : $validated['target_type'];
+                    : ($validated['target_type'] === 'users' ? 'channel' : $validated['target_type']);
 
                 $targets = collect($validated['targets'])
                     ->map(fn ($target) => strtolower(trim($target)))
@@ -194,6 +202,7 @@ public function show(
                 'id' => $campaign->id,
                 'title' => $campaign->title,
                 'target_type' => $campaign->target_type,
+                'audience' => $campaign->audience,
                 'ad_text' => $campaign->ad_text,
                 'destination_url' => $campaign->destination_url,
                 'image_path' => $campaign->image_path,
@@ -225,7 +234,7 @@ public function update(
         'campaign_id' => ['required', 'integer', 'min:1'],
         'title' => ['required', 'string', 'min:3', 'max:100'],
 
-        'target_type' => ['required', 'in:channel,bot,search'],
+        'target_type' => ['required', 'in:channel,bot,search,users'],
 
         'ad_text' => $isSearch
             ? ['prohibited']
@@ -264,12 +273,18 @@ public function update(
             ? ['required', 'string', 'max:255', 'regex:/\S/', 'distinct:ignore_case']
             : ['prohibited'],
 
-        'image' => $request->input('target_type') !== 'channel'
+        'remove_image' => ['sometimes', 'boolean'],
+        'image' => !in_array($request->input('target_type'), ['channel','users'], true)
             ? ['prohibited']
             : ['nullable', 'image', 'mimes:jpg,jpeg,png,webp', 'max:5120'],
     ];
 
-    $validated = $request->validate($rules);
+    $rules = array_replace($rules, UserAudience::rules($request->input('target_type') === 'users'));
+    $validated = $request->validate($rules, [
+        'image.dimensions' => 'حداقل ابعاد تصویر ۶۴۰ در ۳۶۰ پیکسل است.',
+        'image.mimes' => 'فرمت تصویر معتبر نیست.',
+        'image.max' => 'حجم تصویر باید حداکثر ۵ مگابایت باشد.',
+    ]);
 
     try {
 
@@ -289,7 +304,7 @@ public function update(
         $oldImagePath = $campaign->image_path;
         $newImagePath = null;
 
-        if ($validated['target_type'] === 'channel' && $request->hasFile('image')) {
+        if (in_array($validated['target_type'], ['channel','users'], true) && $request->hasFile('image')) {
             $newImagePath = $request->file('image')
                 ->store('ad-campaigns', 'public');
         }
@@ -308,6 +323,7 @@ public function update(
                 $campaign->update([
                     'title' => trim($validated['title']),
                     'target_type' => $validated['target_type'],
+                    'audience' => $validated['audience'] ?? null,
 
                     'ad_text' => $isSearch
                         ? ''
@@ -317,9 +333,9 @@ public function update(
                         ? ''
                         : $validated['destination_url'],
 
-                    'image_path' => $validated['target_type'] !== 'channel'
+                    'image_path' => !in_array($validated['target_type'], ['channel','users'], true)
                         ? null
-                        : ($newImagePath ?? $campaign->image_path),
+                        : ($newImagePath ?? (!empty($validated['remove_image']) ? null : $campaign->image_path)),
                 ]);
 
                 $campaign->targets()->delete();
@@ -327,7 +343,7 @@ public function update(
 
                 $destinationType = $isSearch
                     ? $validated['destination_type']
-                    : $validated['target_type'];
+                    : ($validated['target_type'] === 'users' ? 'channel' : $validated['target_type']);
 
                 $targets = collect($validated['targets'])
                     ->map(fn ($target) => strtolower(trim($target)))
@@ -368,7 +384,7 @@ public function update(
         // حذف تصویر قبلی در صورت جایگزینی یا تغییر به ربات یا جستجو
         if (
             $oldImagePath &&
-            ($validated['target_type'] !== 'channel' || $newImagePath)
+            (!in_array($validated['target_type'], ['channel','users'], true) || $newImagePath || !empty($validated['remove_image']))
         ) {
             Storage::disk('public')->delete($oldImagePath);
         }
@@ -560,6 +576,7 @@ public function update(
 
                     $targetType = match ($campaign->target_type) {
                         'channel' => 'کانال',
+                        'users' => 'کاربران',
                         'bot' => 'ربات',
                         'search' => 'تبلیغات جستجو',
                         default => $campaign->target_type,
@@ -603,8 +620,15 @@ public function update(
                             "\n\n";
                     }
 
+                    if ($campaign->target_type === 'users') {
+                        $message .= "👥 " . UserAudience::summary($campaign->audience) . "\n";
+                        if (mb_strlen($message . $targets) > 3700) {
+                            $targets = $campaign->targets->take(12)->pluck('target_username')->implode("\n")
+                                . "\nفهرست کامل در پنل ادمین (" . $campaign->targets->count() . " کانال)";
+                        }
+                    }
                     $message .=
-                        "🎯 مقصدها:\n" .
+                        ($campaign->target_type === 'users' ? "🎯 مخاطبان کانال‌ها:\n" : "🎯 مقصدها:\n") .
                         ($targets ?: 'ثبت نشده') .
                         "\n\n" .
                         "💰 بودجه: " .

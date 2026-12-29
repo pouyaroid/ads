@@ -172,6 +172,7 @@ public function campaigns(
 'image_url' => $campaign->image_path
     ? \Illuminate\Support\Facades\Storage::disk('public')->url($campaign->image_path)
     : null,
+            'audience_summary' => \App\Services\UserAudience::summary($campaign->audience),
             'targets_count' => $campaign->targets_count,
             'created_at' => $campaign->created_at?->toIso8601String(),
 

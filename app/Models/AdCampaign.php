@@ -14,6 +14,7 @@ class AdCampaign extends Model
         'telegram_user_id',
         'title',
         'target_type',
+        'audience',
         'ad_text',
         'destination_url',
         'image_path',
@@ -25,6 +26,7 @@ class AdCampaign extends Model
     {
         return [
             'budget' => 'integer',
+            'audience' => 'array',
         ];
     }
 

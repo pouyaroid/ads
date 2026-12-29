@@ -75,3 +75,12 @@ Thumbs.db
 /ai-optimizer-final.zip
 /ai-optimizer-prompt-update.php
 /storage/framework/ai-optimizer-*.lock
+
+# Local installation packages and maintenance scripts
+/admin-deposits/
+/admin-desk/
+/ads-report-modes/
+/ads-users/
+/ads-users.zip
+/import-vpn-channels.php
+/mysql-v2/

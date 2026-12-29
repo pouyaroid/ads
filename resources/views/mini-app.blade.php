@@ -1726,64 +1726,82 @@
         <div class="section-title" style="margin-top: 25px;">
             <h3>انتخاب روش هدف‌گذاری</h3>
         </div>
-
         <div class="campaign-type-list">
 
-            <button
-                type="button"
-                class="campaign-type-card"
-                data-campaign-type="channel"
-            >
-                <div class="campaign-type-icon">📢</div>
+    <button
+        type="button"
+        class="campaign-type-card"
+        data-campaign-type="channel"
+    >
+        <div class="campaign-type-icon">📢</div>
 
-                <div class="campaign-type-content">
-                    <strong>کانال تلگرام</strong>
-                    <span>
-                        تبلیغ خود را برای کانال‌های تلگرامی هدف‌گذاری کنید.
-                    </span>
-                </div>
-
-                <div class="campaign-type-arrow">←</div>
-            </button>
-
-            <button
-                type="button"
-                class="campaign-type-card"
-                data-campaign-type="bot"
-            >
-                <div class="campaign-type-icon">🤖</div>
-
-                <div class="campaign-type-content">
-                    <strong>ربات تلگرام</strong>
-                    <span>
-                        تبلیغ خود را برای کاربران ربات‌های تلگرامی هدف‌گذاری کنید.
-                    </span>
-                </div>
-
-                <div class="campaign-type-arrow">←</div>
-            </button>
-
-            <button
-                type="button"
-                class="campaign-type-card"
-                data-campaign-type="search"
-            >
-                <div class="campaign-type-icon">🔎</div>
-
-                <div class="campaign-type-content">
-                    <strong>جستجوی تلگرام</strong>
-                    <span>
-                        تبلیغ خود را بر اساس کلمات و عبارت‌های جستجو هدف‌گذاری کنید.
-                    </span>
-                </div>
-
-                <div class="campaign-type-arrow">←</div>
-            </button>
-
+        <div class="campaign-type-content">
+            <strong>کانال تلگرام</strong>
+            <span>
+                تبلیغ خود را برای کانال‌های تلگرامی هدف‌گذاری کنید.
+            </span>
         </div>
 
-    </div>
-    
+        <div class="campaign-type-arrow">←</div>
+    </button>
+
+    <button
+        type="button"
+        class="campaign-type-card"
+        data-campaign-type="bot"
+    >
+        <div class="campaign-type-icon">🤖</div>
+
+        <div class="campaign-type-content">
+            <strong>ربات تلگرام</strong>
+            <span>
+                تبلیغ خود را برای کاربران ربات‌های تلگرامی هدف‌گذاری کنید.
+            </span>
+        </div>
+
+        <div class="campaign-type-arrow">←</div>
+    </button>
+
+    <button
+        type="button"
+        class="campaign-type-card"
+        data-campaign-type="users"
+    >
+        <div class="campaign-type-icon">👥</div>
+
+        <div class="campaign-type-content">
+            <strong>
+                تبلیغات کاربران
+                <small style="color:#63e4ff">جدید</small>
+            </strong>
+            <span>
+                مخاطبان کانال‌ها را براساس کشور، زبان و دستگاه انتخاب کنید.
+            </span>
+        </div>
+
+        <div class="campaign-type-arrow">←</div>
+    </button>
+
+    <button
+        type="button"
+        class="campaign-type-card"
+        data-campaign-type="search"
+    >
+        <div class="campaign-type-icon">🔎</div>
+
+        <div class="campaign-type-content">
+            <strong>جستجوی تلگرام</strong>
+            <span>
+                تبلیغ خود را بر اساس کلمات و عبارت‌های جستجو هدف‌گذاری کنید.
+            </span>
+        </div>
+
+        <div class="campaign-type-arrow">←</div>
+    </button>
+
+</div>
+
+</div>
 </section>
 
 <section id="searchKeywordsPage" class="hidden">
@@ -1964,11 +1982,13 @@
 
     <div class="panel">
 
+        @include('partials.user-audience')
+        <div id="channelOnlyHeader">
         <h2>هدف‌گذاری کانال‌های تلگرام</h2>
 
         <p class="description">
             کانال‌هایی را که می‌خواهید تبلیغ شما در آن‌ها هدف‌گذاری شود انتخاب کنید.
-        </p>
+        </p></div>
 
         <div class="section-title">
             <h3>کانال‌های دلخواه من</h3>
@@ -2019,7 +2039,7 @@
 
         <div class="divider-space"></div>
 
-        <div class="section-title">
+        <div class="section-title" id="bankHeading">
     <h3>کانال‌های پیشنهادی ما</h3>
 </div>
 
@@ -2271,7 +2291,7 @@
         >
 
         <div class="hint" style="line-height: 1.8;">
-    <div>⚠️ توجه: تصویر تبلیغ باید دارای نسبت ابعاد استاندارد تلگرام (16:9) باشد؛ در غیر این صورت امکان آپلود تصویر وجود نخواهد داشت.</div>
+    <div id="photoHint">تصویر افقی با نسبت ۱۶:۹ انتخاب کنید.</div>
     <div style="margin-top: 6px;">انتخاب تصویر اختیاری است.</div>
 </div>
 
@@ -2359,7 +2379,7 @@
 
         </div>
 
-        <!-- هدف‌گذاری -->
+        <div id="audiencePreview" style="white-space:pre-line" class="hidden"></div>
         <div class="section-title">
             <h3 id="previewTargetsTitle">کانال‌های هدف</h3>
         </div>
@@ -3546,6 +3566,11 @@ async function loadCampaigns(status = 'all', page = 1) {
                 `${campaign.target_type==='bot'?'ربات‌ها':campaign.target_type==='search'?'مقصد':'کانال‌ها'}: ${campaign.targets_count || 0}`;
 
            card.append(title, status, description, details);
+           if(campaign.target_type==='users'){
+               const summary=document.createElement('p');
+               summary.textContent='👥 کاربران · '+campaign.audience_summary;
+               card.append(summary);
+           }
 
 // نمایش گزارش کمپین
 if (
@@ -3892,6 +3917,60 @@ const campaignTitleError = document.getElementById('campaignTitleError');
 let campaignTitle = '';
 let editingCampaignId = null;
 let selectedTargetType = 'channel';
+const audiencePanel = document.getElementById('userAudience');
+const audienceAll = document.getElementById('audienceAll');
+const bankButton = document.getElementById('openChannelBankButton');
+const bankAnchor = document.createComment('channel bank');
+bankButton.before(bankAnchor);
+const audienceInputs = group => Array.from(audiencePanel.querySelectorAll('input[name="ua_'+group+'"]'));
+const checkedAudience = group => audienceInputs(group).filter(input=>input.checked);
+const supportsPhoto = () => ['channel','users'].includes(selectedTargetType);
+let removeSavedPhoto = false;
+function refreshAudience(){
+    const users = selectedTargetType === 'users';
+    adImageInput.accept=users?'image/jpeg,image/png':'image/*';
+    document.getElementById('photoHint').textContent=users?'JPEG یا PNG، حداقل ۶۴۰ × ۳۶۰ پیکسل، حداکثر ۵ مگابایت. تصویر به نسبت ۱۶:۹ برش می‌خورد.':'تصویر افقی با نسبت ۱۶:۹ انتخاب کنید.';
+    audiencePanel.classList.toggle('hidden',!users);
+    document.getElementById('channelOnlyHeader').classList.toggle('hidden',users);
+    document.getElementById('bankHeading').classList.toggle('hidden',users);
+    if(users) document.getElementById('uaBankSlot').append(bankButton);
+    else bankAnchor.after(bankButton);
+    audienceAll.textContent = audienceInputs('country_codes').every(input=>input.checked) ? 'لغو انتخاب همه' : 'انتخاب همه';
+    continueChannelError.textContent = '';
+}
+function loadAudience(data){
+    for(const group of ['country_codes','language_codes','device']){
+        for(const input of audienceInputs(group)){
+            input.checked = !data ? input.defaultChecked :
+                group==='device' ? data.device===input.value : data[group].includes(input.value);
+        }
+    }
+    refreshAudience();
+}
+audienceAll.addEventListener('click',()=>{
+    const inputs=audienceInputs('country_codes');
+    const select=!inputs.every(input=>input.checked);
+    inputs.forEach(input=>input.checked=select);
+    refreshAudience();
+});
+audiencePanel.addEventListener('change',refreshAudience);
+function appendAudience(form){
+    if(supportsPhoto() && removeSavedPhoto) form.append('remove_image','1');
+    if(selectedTargetType!=='users') return;
+    for(const group of ['country_codes','language_codes']){
+        checkedAudience(group).forEach(input=>form.append('audience['+group+'][]',input.value));
+    }
+    form.append('audience[device]',checkedAudience('device')[0].value);
+}
+function previewAudience(){
+    const preview=document.getElementById('audiencePreview');
+    preview.classList.toggle('hidden',selectedTargetType!=='users');
+    if(selectedTargetType!=='users') return;
+    const labels=group=>checkedAudience(group).map(input=>input.dataset.label).join('، ');
+    preview.textContent='کشورها: '+labels('country_codes')+'\nزبان تلگرام: '+labels('language_codes')+
+        '\nدستگاه: '+labels('device')+'\nپس از ثبت در تلگرام ادز، امکان تغییر مخاطبان وجود ندارد.';
+}
+
 
 function validateCampaignTitle() {
     const title = campaignTitleInput.value.trim();
@@ -3983,7 +4062,16 @@ document.getElementById('createCampaignButton').addEventListener('click', () => 
     campaignTitleError.textContent = '';
 
     selectedTargetType = 'channel';
-
+    loadAudience(null);
+    removeSavedPhoto=false;
+    adImageInput.value='';
+    adImagePreview.removeAttribute('src');
+    adImagePreviewBox.classList.add('hidden');
+    adTextInput.value='';
+    adTextInput.dispatchEvent(new Event('input'));
+    adDestinationInput.value='';
+    channelInput.value='';
+    channelInputError.textContent='';
     selectedChannels = [];
     selectedBots = [];
 
@@ -4052,9 +4140,15 @@ document.querySelectorAll('[data-campaign-type]').forEach((button) => {
         if (!validateCampaignTitle()) return;
 
         const campaignType = button.dataset.campaignType;
+        if(campaignType==='users' && new TextEncoder().encode(campaignTitleInput.value.trim()).length>128){
+            campaignTitleError.textContent='نام کمپین برای تلگرام طولانی است. نام کوتاه‌تری انتخاب کنید.';
+            campaignTitleInput.focus();
+            return;
+        }
 
-        if (campaignType === 'channel') {
-    selectedTargetType = 'channel';
+        if (['channel','users'].includes(campaignType)) {
+    selectedTargetType = campaignType;
+    refreshAudience();
     showChannelTargetPage();
     return;
 }
@@ -4141,6 +4235,7 @@ function addChannel() {
         return;
     }
 
+    if(selectedChannels.length>=100) return showChannelError('حداکثر ۱۰۰ کانال انتخاب کنید.');
     selectedChannels.push(normalized);
 
     channelInput.value = '';
@@ -4412,14 +4507,14 @@ function renderChannelBankList() {
         );
 
         addButton.textContent = exists ? 'انتخاب شده' : 'افزودن';
-        addButton.disabled = exists;
+        addButton.disabled = exists || selectedChannels.length>=100;
 
         addButton.addEventListener('click', () => {
             const alreadySelected = selectedChannels.some(
                 selected => selected.toLowerCase() === normalized.toLowerCase()
             );
 
-            if (alreadySelected) return;
+            if (alreadySelected || selectedChannels.length>=100) return;
 
             selectedChannels.push(normalized);
             renderSelectedChannels();
@@ -4545,7 +4640,7 @@ const adTextError = document.getElementById('adTextError');
 const adTextOptimizer = window.AdTextOptimizer?.mount({
     textInput: adTextInput,
     initData,
-    getTargetType: () => selectedTargetType,
+    getTargetType: () => selectedTargetType==='users'?'channel':selectedTargetType,
     formatNumber: formatMoney
 });
 
@@ -4634,6 +4729,10 @@ adTextInput.addEventListener('input', () => {
 continueChannelButton.addEventListener('click', () => {
     continueChannelError.textContent = '';
 
+    if (selectedTargetType==='users' && (!checkedAudience('country_codes').length || !checkedAudience('language_codes').length)) {
+        continueChannelError.textContent='حداقل یک کشور و یک زبان انتخاب کنید.';
+        return;
+    }
     if (selectedChannels.length === 0) {
         continueChannelError.textContent =
             'حداقل یک کانال برای ادامه انتخاب کنید.';
@@ -4735,6 +4834,7 @@ continueSearchDestinationButton.addEventListener('click', () => {
         'عبارت‌های جستجو و مقصد';
 
     previewChannels.innerHTML = '';
+    previewAudience();
 
     // عنوان عبارت‌های جستجو
     const keywordsTitle = document.createElement('strong');
@@ -4832,6 +4932,7 @@ publishAdButton.addEventListener('click', async () => {
        formData.append('init_data', initData || '');
 formData.append('title', campaignTitleInput.value.trim());
 formData.append('target_type', selectedTargetType);
+        appendAudience(formData);
 
 // هدف‌گذاری کمپین
 if (selectedTargetType === 'search') {
@@ -4875,7 +4976,7 @@ selectedTargets.forEach((target) => {
 });
 
     // تصویر تبلیغ عادی
-    if (selectedTargetType === 'channel' && adImageInput.files[0]) {
+    if (supportsPhoto() && adImageInput.files[0]) {
         formData.append('image', adImageInput.files[0]);
     }
 }
@@ -4895,6 +4996,7 @@ selectedTargets.forEach((target) => {
 
         const response = await fetch(endpoint, {
             method: 'POST',
+            headers:{Accept:'application/json'},
             body: formData
         });
 
@@ -4908,6 +5010,7 @@ selectedTargets.forEach((target) => {
 
         campaignIdForPublishing =
             result.campaign.id;
+        editingCampaignId = campaignIdForPublishing;
 
         campaignBudgetInput.value = '';
 
@@ -5136,6 +5239,11 @@ adImageInput.addEventListener('change', () => {
         return;
     }
 
+    if (selectedTargetType==='users' && (!['image/jpeg','image/png'].includes(file.type) || file.size>5242880)){
+        adDetailsError.textContent='تصویر JPEG یا PNG تا ۵ مگابایت انتخاب کنید.';
+        adImageInput.value='';
+        return;
+    }
     if (!file.type.startsWith('image/')) {
         adDetailsError.textContent =
             'فایل انتخاب‌شده باید تصویر باشد.';
@@ -5149,7 +5257,7 @@ adImageInput.addEventListener('change', () => {
     const reader = new FileReader();
 
     reader.onload = (event) => {
-        if (selectedTargetType !== 'channel' || adImageInput.files[0] !== file) return;
+        if (!supportsPhoto() || adImageInput.files[0] !== file) return;
         adImagePreview.src = event.target.result;
         adImagePreviewBox.classList.remove('hidden');
     };
@@ -5160,6 +5268,7 @@ adImageInput.addEventListener('change', () => {
 
 // حذف تصویر
 removeAdImageButton.addEventListener('click', () => {
+    removeSavedPhoto=true;
 
     adImageInput.value = '';
     adImagePreview.removeAttribute('src');
@@ -5232,6 +5341,7 @@ function showAdDetailsPreview() {
 
     // اطلاعات هدف‌گذاری
     previewChannels.innerHTML = '';
+    previewAudience();
 
     if (selectedTargetType === 'search') {
 
@@ -5286,7 +5396,7 @@ function showAdDetailsPreview() {
         const isBot = selectedTargetType === 'bot';
         const targets = isBot ? selectedBots : selectedChannels;
         document.getElementById('previewTargetsTitle').textContent =
-            isBot ? 'ربات‌های هدف' : 'کانال‌های هدف';
+            isBot ? 'ربات‌های هدف' : selectedTargetType==='users' ? 'مخاطبان کانال‌ها' : 'کانال‌های هدف';
         document.getElementById('previewTextSection').classList.remove('hidden');
         document.getElementById('previewDestinationSection').classList.remove('hidden');
 
@@ -5309,7 +5419,7 @@ function showAdDetailsPreview() {
 
 
     // تصویر
-    const imageFile = selectedTargetType === 'channel' ? adImageInput.files[0] : null;
+    const imageFile = supportsPhoto() ? adImageInput.files[0] : null;
 
     if (imageFile) {
 
@@ -5317,7 +5427,7 @@ function showAdDetailsPreview() {
 
         reader.onload = (event) => {
 
-            if (selectedTargetType !== 'channel' || adImageInput.files[0] !== imageFile) return;
+            if (!supportsPhoto() || adImageInput.files[0] !== imageFile) return;
             previewAdImage.src =
                 event.target.result;
 
@@ -5328,9 +5438,14 @@ function showAdDetailsPreview() {
 
     } else {
 
-        previewAdImage.removeAttribute('src');
+        if(supportsPhoto() && !adImagePreviewBox.classList.contains('hidden') && adImagePreview.getAttribute('src')){
+            previewAdImage.src=adImagePreview.src;
+            previewImageSection.classList.remove('hidden');
+        } else {
+            previewAdImage.removeAttribute('src');
+            previewImageSection.classList.add('hidden');
+        }
 
-        previewImageSection.classList.add('hidden');
     }
 
 
@@ -5371,6 +5486,7 @@ saveAdDraftButton.addEventListener('click', async () => {
 
         formData.append('init_data', initData || '');
         formData.append('target_type', selectedTargetType);
+        appendAudience(formData);
 
         formData.append(
             'title',
@@ -5416,7 +5532,7 @@ selectedTargets.forEach((target) => {
     formData.append('targets[]', target);
 });
             // تصویر فقط برای Channel و Bot
-            if (selectedTargetType === 'channel' && adImageInput.files[0]) {
+            if (supportsPhoto() && adImageInput.files[0]) {
                 formData.append(
                     'image',
                     adImageInput.files[0]
@@ -5440,6 +5556,7 @@ selectedTargets.forEach((target) => {
 
         const response = await fetch(endpoint, {
             method: 'POST',
+            headers:{Accept:'application/json'},
             body: formData
         });
 
@@ -5516,6 +5633,8 @@ async function openDraftCampaign(campaignId) {
 
         selectedTargetType =
             campaign.target_type || 'channel';
+        removeSavedPhoto=false;
+        loadAudience(campaign.audience);
 
 
         // اطلاعات عنوان کمپین
@@ -5639,7 +5758,7 @@ async function openDraftCampaign(campaignId) {
         // تصویر قبلی کمپین
         adImageInput.value = '';
 
-        if (selectedTargetType === 'channel' && campaign.image_url) {
+        if (supportsPhoto() && campaign.image_url) {
 
             adImagePreview.src =
                 campaign.image_url;
