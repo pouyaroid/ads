@@ -15,7 +15,7 @@ class TelegramMiniAppController extends Controller
 {
     public function pricing(): JsonResponse
     {
-        return response()->json(['minimum_amount' => \App\Models\PaymentSetting::minimumAmount()])
+        return response()->json(['plans' => \App\Services\CampaignCheckout::plans(), 'minimum_amount' => \App\Models\PaymentSetting::minimumAmount()])
             ->header('Cache-Control', 'no-store');
     }
 
@@ -83,7 +83,7 @@ class TelegramMiniAppController extends Controller
         return response()->json([
             'success' => true,
             'message' => 'Authentication successful.',
-            'minimum_amount' => \App\Models\PaymentSetting::minimumAmount(),
+            'plans' => \App\Services\CampaignCheckout::plans(), 'minimum_amount' => \App\Models\PaymentSetting::minimumAmount(),
 
             'user' => [
                 'id' => $user->id,
@@ -120,7 +120,7 @@ public function campaigns(
         'init_data' => ['nullable', 'string'],
         'status' => [
             'nullable',
-            'in:all,draft,pending,approved,active,completed,rejected',
+            'in:all,awaiting_payment,awaiting_payment_approval,draft,pending,approved,active,completed,rejected',
         ],
         'page' => ['nullable', 'integer', 'min:1'],
     ]);
@@ -153,6 +153,7 @@ public function campaigns(
         return response()->json([
             'success' => true,
 
+            'balance' => (int) $user->wallet?->balance,
             'campaigns' => $campaigns->getCollection()
     ->map(function ($campaign) use ($performance) {
         $showReport = in_array(

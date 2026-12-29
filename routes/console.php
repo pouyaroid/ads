@@ -17,3 +17,6 @@ Artisan::command('inspire', function () {
     ->everyFiveMinutes()
     ->withoutOverlapping(60)
     ->appendOutputTo(storage_path('logs/ads-stats.log'));
+
+\Illuminate\Support\Facades\Schedule::call(fn () => app(\App\Services\CheckoutAlerts::class)->retry())
+    ->name('campaign-payment-notices')->everyMinute()->withoutOverlapping(25);

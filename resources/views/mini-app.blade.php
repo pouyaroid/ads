@@ -1726,82 +1726,72 @@
         <div class="section-title" style="margin-top: 25px;">
             <h3>انتخاب روش هدف‌گذاری</h3>
         </div>
+
         <div class="campaign-type-list">
+            <button
+                type="button"
+                class="campaign-type-card"
+                data-campaign-type="channel"
+            >
+                <div class="campaign-type-icon">📢</div>
 
-    <button
-        type="button"
-        class="campaign-type-card"
-        data-campaign-type="channel"
-    >
-        <div class="campaign-type-icon">📢</div>
+                <div class="campaign-type-content">
+                    <strong>کانال تلگرام</strong>
+                    <span>
+                        تبلیغ خود را برای کانال‌های تلگرامی هدف‌گذاری کنید.
+                    </span>
+                </div>
 
-        <div class="campaign-type-content">
-            <strong>کانال تلگرام</strong>
-            <span>
-                تبلیغ خود را برای کانال‌های تلگرامی هدف‌گذاری کنید.
-            </span>
+                <div class="campaign-type-arrow">←</div>
+            </button>
+
+            <button
+                type="button"
+                class="campaign-type-card"
+                data-campaign-type="bot"
+            >
+                <div class="campaign-type-icon">🤖</div>
+
+                <div class="campaign-type-content">
+                    <strong>ربات تلگرام</strong>
+                    <span>
+                        تبلیغ خود را برای کاربران ربات‌های تلگرامی هدف‌گذاری کنید.
+                    </span>
+                </div>
+
+                <div class="campaign-type-arrow">←</div>
+            </button>
+
+            <button type="button" class="campaign-type-card" data-campaign-type="users">
+                <div class="campaign-type-icon">👥</div>
+                <div class="campaign-type-content">
+                    <strong>تبلیغات کاربران <small style="color:#63e4ff">جدید</small></strong>
+                    <span>مخاطبان کانال‌ها را براساس کشور، زبان و دستگاه انتخاب کنید.</span>
+                </div>
+                <div class="campaign-type-arrow">←</div>
+            </button>
+
+            <button
+                type="button"
+                class="campaign-type-card"
+                data-campaign-type="search"
+            >
+                <div class="campaign-type-icon">🔎</div>
+
+                <div class="campaign-type-content">
+                    <strong>جستجوی تلگرام</strong>
+                    <span>
+                        تبلیغ خود را بر اساس کلمات و عبارت‌های جستجو هدف‌گذاری کنید.
+                    </span>
+                </div>
+
+                <div class="campaign-type-arrow">←</div>
+            </button>
+
         </div>
 
-        <div class="campaign-type-arrow">←</div>
-    </button>
-
-    <button
-        type="button"
-        class="campaign-type-card"
-        data-campaign-type="bot"
-    >
-        <div class="campaign-type-icon">🤖</div>
-
-        <div class="campaign-type-content">
-            <strong>ربات تلگرام</strong>
-            <span>
-                تبلیغ خود را برای کاربران ربات‌های تلگرامی هدف‌گذاری کنید.
-            </span>
-        </div>
-
-        <div class="campaign-type-arrow">←</div>
-    </button>
-
-    <button
-        type="button"
-        class="campaign-type-card"
-        data-campaign-type="users"
-    >
-        <div class="campaign-type-icon">👥</div>
-
-        <div class="campaign-type-content">
-            <strong>
-                تبلیغات کاربران
-                <small style="color:#63e4ff">جدید</small>
-            </strong>
-            <span>
-                مخاطبان کانال‌ها را براساس کشور، زبان و دستگاه انتخاب کنید.
-            </span>
-        </div>
-
-        <div class="campaign-type-arrow">←</div>
-    </button>
-
-    <button
-        type="button"
-        class="campaign-type-card"
-        data-campaign-type="search"
-    >
-        <div class="campaign-type-icon">🔎</div>
-
-        <div class="campaign-type-content">
-            <strong>جستجوی تلگرام</strong>
-            <span>
-                تبلیغ خود را بر اساس کلمات و عبارت‌های جستجو هدف‌گذاری کنید.
-            </span>
-        </div>
-
-        <div class="campaign-type-arrow">←</div>
-    </button>
-
-</div>
-
-</div>
+    </div>
+    
 </section>
 
 <section id="searchKeywordsPage" class="hidden">
@@ -2444,63 +2434,30 @@
 
 </section>
 
+@include('partials.checkout')
 <section id="campaignBudgetPage" class="hidden">
-
-    <button class="back-btn" id="campaignBudgetBackButton">
-        → بازگشت به پیش‌نمایش
-    </button>
-
+    <button class="back-btn" id="campaignBudgetBackButton">→ بازگشت به پیش‌نمایش</button>
     <div class="panel">
-
-        <h2>بودجه کمپین</h2>
-
-        <p class="description">
-            مبلغ موردنظر خود را برای کل کمپین تبلیغاتی وارد کنید.
-        </p>
-
-        <div class="wallet">
-            <div class="wallet-label">موجودی قابل استفاده</div>
-            <div class="wallet-amount" id="campaignAvailableBalance">۰</div>
-            <div class="wallet-unit">تومان</div>
+        <h2>بودجه تبلیغت رو انتخاب کن</h2>
+        <p class="description">یک بسته انتخاب کن یا مبلغ دلخواهت رو وارد کن.</p>
+        <div class="plan-grid" id="budgetPlans"></div>
+        <label for="campaignBudgetInput" class="input-label">مبلغ دلخواه به تومان</label>
+        <input type="text" inputmode="numeric" id="campaignBudgetInput" dir="ltr" class="amount-input" placeholder="مثلاً {{ $minimumLabel }}">
+        <div class="hint">حداقل بودجه <span data-min-price>{{ $minimumLabel }}</span> تومان</div>
+        <div class="pay-summary" aria-live="polite">
+            <div><span>بودجه کمپین</span><b id="budgetTotal"></b></div>
+            <div><span>بازدید تخمینی <span id="budgetKind"></span></span><b id="budgetEstimate"></b></div>
+            <div><span>موجودی کیف پول</span><b id="campaignAvailableBalance"></b></div>
+            <div><span>سهم کیف پول</span><b id="budgetDebit"></b></div>
+            <div><span>مبلغ قابل پرداخت</span><b id="budgetDue"></b></div>
         </div>
-
-        <div class="section-title">
-            <h3>مبلغ کمپین</h3>
-            <span>حداقل <span data-min-price>{{ $minimumLabel }}</span> تومان</span>
-        </div>
-
-        <input
-            type="number"
-            id="campaignBudgetInput"
-            class="amount-input"
-            min="{{ $minimumToman }}"
-            step="1"
-            placeholder="مثلاً {{ $minimumLabel }}"
-            inputmode="numeric"
-            dir="ltr"
-        >
-
-        <div class="hint">
-            با ثبت نهایی، بودجه از کیف پول کسر می‌شود. در صورت رد کمپین، مبلغ کامل برمی‌گردد.
-        </div>
-
-        <div id="campaignBudgetError" class="error-message"></div>
-
-        <button
-            type="button"
-            class="primary-btn"
-            id="confirmCampaignBudgetButton">
-            تأیید بودجه و ثبت کمپین
-        </button>
-
+        <div class="hint">در صورت کسری، فقط تفاوت مبلغ را پرداخت کن. تا زمان تأیید رسید، موجودی رزرو نمی‌شود.</div>
+        <div class="error-message" role="alert" id="campaignBudgetError"></div>
+        <button type="button" class="primary-btn" id="confirmCampaignBudgetButton">ثبت کمپین</button>
+        <button type="button" class="pay-secondary" id="budgetSave">فعلاً در پیش‌نویس بماند</button>
     </div>
-
 </section>
-
-
-
-
-    <section id="depositPage" class="hidden">
+<section id="depositPage" class="hidden">
 
         <button class="back-btn" id="backButton">→ بازگشت به پنل</button>
 
@@ -2511,10 +2468,11 @@
                 اطلاعات کارت مقصد نمایش داده می‌شود.
             </p>
 
-            <label class="input-label" for="amountInput">مبلغ شارژ به تومان</label>
+            <div class="plan-grid" id="walletPlans"></div>
+            <label class="input-label" for="amountInput">مبلغ دلخواه به تومان</label>
 
             <input
-                type="number"
+                type="text"
                 id="amountInput"
                 class="amount-input"
                 min="{{ $minimumToman }}"
@@ -2793,7 +2751,7 @@ const initData = tg?.initData || '';
             });
             if (!response.ok) return;
             const data = await response.json();
-            if (ticket === priceRequest) applyMinimum(data.minimum_amount);
+            if (ticket === priceRequest) {applyMinimum(data.minimum_amount);paintPlans(data.plans);}
         } catch (_) {
             // The submission endpoints also check the current price.
         }
@@ -2845,6 +2803,7 @@ body: JSON.stringify({
         // ذخیره موجودی قابل استفاده برای صفحه بودجه کمپین
         availableWalletBalance =
             Number(data.wallet.available_balance) || 0;
+        paintPlans(data.plans);
 
         // نمایش نام کاربر
         document.getElementById('welcomeName').innerText =
@@ -2880,7 +2839,7 @@ if (recentCampaignContainer) {
     } else {
 
         const statusLabels = {
-            draft: 'پیش‌نویس',
+            awaiting_payment: 'در انتظار ارسال رسید', awaiting_payment_approval: 'در انتظار تأیید پرداخت', draft: 'پیش‌نویس',
             pending: 'در انتظار بررسی',
             approved: 'تأیید شده',
             active: 'در حال اجرا',
@@ -2889,7 +2848,7 @@ if (recentCampaignContainer) {
         };
 
         const statusClasses = {
-            draft: 'status-draft',
+            awaiting_payment: 'status-pending', awaiting_payment_approval: 'status-pending', draft: 'status-draft',
             pending: 'status-pending',
             approved: 'status-approved',
             active: 'status-active',
@@ -2901,14 +2860,14 @@ if (recentCampaignContainer) {
             <div class="campaign-card">
 
                 <div style="display:flex; justify-content:space-between; align-items:center; gap:10px;">
-                    <h3>${latestCampaign.title || `کمپین شماره ${latestCampaign.id}`}</h3>
+                    <h3>${escapeTransactionText(latestCampaign.title) || `کمپین شماره ${latestCampaign.id}`}</h3>
 
                     <span class="campaign-status ${statusClasses[latestCampaign.status] || ''}">
                         ${statusLabels[latestCampaign.status] || latestCampaign.status}
                     </span>
                 </div>
 
-                <p>${latestCampaign.ad_text || ''}</p>
+                <p>${escapeTransactionText(latestCampaign.ad_text)}</p>
 
                 <div class="campaign-details">
                     بودجه: ${formatMoney(latestCampaign.budget || 0)} تومان
@@ -3145,6 +3104,7 @@ if (storyPreviousButton) {
         document.getElementById('paymentPanel').classList.add('hidden');
         document.getElementById('amountError').innerText = '';
         document.getElementById('amountInput').value = '';
+        paintPlans();refreshPrice();
     }
 
     // بازگشت به پنل اصلی
@@ -3183,7 +3143,7 @@ function showDashboard() {
             errorBox.textContent = "تعرفه تغییر کرد. مبلغ جدید را بررسی و دوباره تأیید کنید.";
             return;
         }
-        if (!Number.isSafeInteger(amount) || amount < minimumToman) {
+        if (!/^[0-9]+$/.test(document.getElementById('amountInput').value) || !Number.isSafeInteger(amount) || amount < minimumToman) {
             errorBox.innerText = 'حداقل مبلغ شارژ ' + formatMoney(minimumToman) + ' تومان است.';
             return;
         }
@@ -3440,7 +3400,7 @@ let selectedCampaignStatus = 'all';
 
 function getCampaignStatusLabel(status) {
     const labels = {
-        draft: 'پیش‌نویس',
+        awaiting_payment: 'در انتظار ارسال رسید', awaiting_payment_approval: 'در انتظار تأیید پرداخت', draft: 'پیش‌نویس',
         pending: 'در انتظار تأیید',
         approved: 'تأییدشده',
         active: 'فعال',
@@ -3453,7 +3413,7 @@ function getCampaignStatusLabel(status) {
 
 function getCampaignStatusClass(status) {
     const classes = {
-        draft: 'status-draft',
+        awaiting_payment: 'status-pending', awaiting_payment_approval: 'status-pending', draft: 'status-draft',
         pending: 'status-pending',
         approved: 'status-approved',
         active: 'status-active',
@@ -3534,6 +3494,10 @@ async function loadCampaigns(status = 'all', page = 1) {
             );
         }
 
+        if(Number.isSafeInteger(data.balance)){
+            availableWalletBalance=data.balance;
+            document.getElementById('walletBalance').textContent=formatMoney(data.balance);
+        }
         if (!data.campaigns || data.campaigns.length === 0) {
             campaignListEmpty.classList.remove('hidden');
             return;
@@ -3606,6 +3570,7 @@ if (campaign.status === 'draft') {
     });
 }
 
+addCheckoutAction(card,campaign);
 campaignList.appendChild(card);
         });
 
@@ -5012,10 +4977,9 @@ selectedTargets.forEach((target) => {
             result.campaign.id;
         editingCampaignId = campaignIdForPublishing;
 
-        campaignBudgetInput.value = '';
+        startBudget(null, supportsPhoto() && Boolean(adImageInput.files[0] || (!adImagePreviewBox.classList.contains('hidden') && adImagePreview.getAttribute('src'))),false);
 
-        campaignAvailableBalance.textContent =
-            formatMoney(availableWalletBalance);
+        campaignAvailableBalance.textContent = toman(availableWalletBalance);
 
         adPreviewPage.classList.add('hidden');
         campaignBudgetPage.classList.remove('hidden');
@@ -5045,6 +5009,7 @@ selectedTargets.forEach((target) => {
 
 // بازگشت از صفحه بودجه به پیش‌نمایش
 campaignBudgetBackButton.addEventListener('click', () => {
+    if(checkoutFromList){finishCheckout();return;}
 
     campaignBudgetPage.classList.add('hidden');
     adPreviewPage.classList.remove('hidden');
@@ -5063,100 +5028,7 @@ const adImageInput = document.getElementById('adImageInput');
 
 
 // تأیید بودجه و ثبت کمپین
-confirmCampaignBudgetButton.addEventListener('click', async () => {
-
-    campaignBudgetError.textContent = '';
-
-    const budget =
-        Number(campaignBudgetInput.value);
-
-    if (confirmCampaignBudgetButton.disabled) return;
-        confirmCampaignBudgetButton.disabled = true;
-        const previousMinimum = minimumToman;
-        try { await refreshPrice(); } finally { confirmCampaignBudgetButton.disabled = false; }
-        if (previousMinimum !== minimumToman) {
-            campaignBudgetError.textContent = "تعرفه تغییر کرد. مبلغ جدید را بررسی و دوباره تأیید کنید.";
-            return;
-        }
-        if (!Number.isSafeInteger(budget) || budget < minimumToman) {
-        campaignBudgetError.textContent =
-            'حداقل بودجه کمپین ' + formatMoney(minimumToman) + ' تومان است.';
-        return;
-    }
-
-    if (!campaignIdForPublishing) {
-        campaignBudgetError.textContent =
-            'شناسه کمپین معتبر نیست. دوباره از پیش‌نمایش اقدام کنید.';
-        return;
-    }
-
-    if (budget > availableWalletBalance) {
-        campaignBudgetError.textContent =
-            'موجودی قابل استفاده کیف پول کافی نیست.';
-        return;
-    }
-
-    confirmCampaignBudgetButton.disabled = true;
-    confirmCampaignBudgetButton.textContent =
-        'در حال ثبت کمپین...';
-
-    try {
-
-        const response = await fetch(
-            '/api/telegram/mini-app/campaigns/publish',
-            {
-                method: 'POST',
-                headers: {
-                    'Content-Type': 'application/json',
-                    'Accept': 'application/json'
-                },
-                body: JSON.stringify({
-                    init_data: initData || '',
-                    campaign_id: campaignIdForPublishing,
-                    budget: budget
-                })
-            }
-        );
-
-        const result = await response.json();
-
-        if (!response.ok || !result.success) {
-            applyMinimum(result.minimum_amount);
-            throw new Error(
-                result.message || 'ثبت کمپین ناموفق بود.'
-            );
-        }
-
-        // به‌روزرسانی اطلاعات کیف پول از سرور
-        campaignIdForPublishing = null;
-        editingCampaignId = null;
-
-        campaignBudgetPage.classList.add('hidden');
-
-        await authenticate();
-
-        tg.showAlert(
-            result.message ||
-                'کمپین با موفقیت ثبت و برای بررسی ارسال شد.',
-            () => {
-                showDashboard();
-            }
-        );
-
-    } catch (error) {
-
-        campaignBudgetError.textContent =
-            error.message || 'خطا در ثبت کمپین';
-
-    } finally {
-
-        confirmCampaignBudgetButton.disabled = false;
-        confirmCampaignBudgetButton.textContent =
-            'تأیید بودجه و ثبت کمپین';
-
-    }
-
-});
+@include('partials.checkout-script')
 const adImagePreviewBox = document.getElementById('adImagePreviewBox');
 const adImagePreview = document.getElementById('adImagePreview');
 const removeAdImageButton = document.getElementById('removeAdImageButton');

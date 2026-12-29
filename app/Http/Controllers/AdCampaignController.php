@@ -416,6 +416,7 @@ public function update(
     $validated = $request->validate([
         'init_data' => ['nullable', 'string'],
         'campaign_id' => ['required', 'integer', 'min:1'],
+        'tariff' => ['sometimes', 'integer', 'min:1'],
         'budget' => ['required', 'integer', 'min:1', 'max:9007199254740991'],
     ]);
 
@@ -457,6 +458,9 @@ public function update(
                 throw new \RuntimeException('Unsettled legacy wallet');
             }
             $minimum = \App\Models\PaymentSetting::minimumAmount();
+            if (isset($validated['tariff']) && (int) $validated['tariff'] !== $minimum) {
+                return ['status'=>'price_changed','minimum_amount'=>$minimum];
+            }
             if ($budget < $minimum) {
                 return ['status' => 'below_minimum', 'minimum_amount' => $minimum];
             }
@@ -518,6 +522,9 @@ public function update(
             ], 404);
         }
 
+        if ($result['status'] === 'price_changed') {
+            return response()->json(['success'=>false,'message'=>'تعرفه تغییر کرد. مجدداً بررسی کنید.','minimum_amount'=>$result['minimum_amount']],409);
+        }
         if ($result['status'] === 'below_minimum') {
             return response()->json([
                 'success' => false,
@@ -561,144 +568,8 @@ public function update(
                 ])->find($result['campaign']->id);
 
                 if ($campaign) {
-                    $owner = $campaign->telegramUser;
-
-                    $ownerName = trim(
-                        ($owner->first_name ?? '') . ' ' .
-                        ($owner->last_name ?? '')
-                    );
-
-                    $username = $owner->username
-                        ? '@' . $owner->username
-                        : 'ندارد';
-
-                    $phone = $owner->phone ?? 'ثبت نشده';
-
-                    $targetType = match ($campaign->target_type) {
-                        'channel' => 'کانال',
-                        'users' => 'کاربران',
-                        'bot' => 'ربات',
-                        'search' => 'تبلیغات جستجو',
-                        default => $campaign->target_type,
-                    };
-
-                    $targets = $campaign->targets
-                        ->pluck('target_username')
-                        ->implode("\n");
-
-                    $message =
-                        "🆕 کمپین جدید برای بررسی\n\n" .
-                        "🆔 شناسه کمپین: {$campaign->id}\n" .
-                        "📌 عنوان: {$campaign->title}\n" .
-                        "📢 نوع کمپین: {$targetType}\n\n" .
-                        "👤 مشخصات تبلیغ‌دهنده\n" .
-                        "نام: " . ($ownerName ?: 'ثبت نشده') . "\n" .
-                        "نام کاربری: {$username}\n" .
-                        "شناسه تلگرام: {$owner->telegram_id}\n" .
-                        "موبایل: {$phone}\n\n";
-
-                    if ($campaign->target_type === 'search') {
-                        $destinationType = $campaign->targets
-                            ->first()?->target_type;
-
-                        $message .=
-                            "🔎 عبارت‌های جستجو:\n" .
-                            $campaign->keywords
-                                ->pluck('keyword')
-                                ->implode("\n") .
-                            "\n\n" .
-                            "🎯 نوع مقصد: " .
-                            ($destinationType === 'bot' ? 'ربات' : 'کانال') .
-                            "\n";
-                    } else {
-                        $message .=
-                            "📝 متن تبلیغ:\n" .
-                            ($campaign->ad_text ?: 'ندارد') .
-                            "\n\n" .
-                            "🔗 لینک مقصد:\n" .
-                            ($campaign->destination_url ?: 'ندارد') .
-                            "\n\n";
-                    }
-
-                    if ($campaign->target_type === 'users') {
-                        $message .= "👥 " . UserAudience::summary($campaign->audience) . "\n";
-                        if (mb_strlen($message . $targets) > 3700) {
-                            $targets = $campaign->targets->take(12)->pluck('target_username')->implode("\n")
-                                . "\nفهرست کامل در پنل ادمین (" . $campaign->targets->count() . " کانال)";
-                        }
-                    }
-                    $message .=
-                        ($campaign->target_type === 'users' ? "🎯 مخاطبان کانال‌ها:\n" : "🎯 مقصدها:\n") .
-                        ($targets ?: 'ثبت نشده') .
-                        "\n\n" .
-                        "💰 بودجه: " .
-                        number_format($campaign->budget) .
-                        " تومان";
-
-                 
-$keyboard = [
-    'inline_keyboard' => [
-        [
-            [
-                'text' => '✅ تأیید',
-                'callback_data' => 'campaign_approve_' . $campaign->id,
-            ],
-            [
-                'text' => '❌ رد',
-                'callback_data' => 'campaign_reject_' . $campaign->id,
-            ],
-        ],
-        [
-            [
-                'text' => '🚀 در حال اجرا',
-                'callback_data' => 'campaign_active_' . $campaign->id,
-            ],
-            [
-                'text' => '🏁 تکمیل‌شده',
-                'callback_data' => 'campaign_completed_' . $campaign->id,
-            ],
-        ],
-    ],
-];
-
-// اگر کمپین عکس داشته باشد
-if (
-    !empty($campaign->image_path) &&
-    Storage::disk('public')->exists($campaign->image_path)
-) {
-    $photoPath = Storage::disk('public')->path($campaign->image_path);
-
-    // محدودیت کپشن عکس تلگرام ۱۰۲۴ کاراکتر است
-    if (mb_strlen($message) <= 1024) {
-        $telegramService->sendPhotoFile(
-    $adminId,
-    $photoPath,
-    $message,
-    $keyboard
-);
-    } else {
-        // ابتدا عکس
-        $telegramService->sendPhotoFile(
-    $adminId,
-    $photoPath,
-    "🆕 کمپین جدید برای بررسی\nشناسه کمپین: {$campaign->id}"
-);
-
-        // سپس اطلاعات کامل همراه دکمه‌های مدیریت
-        $telegramService->sendMessage(
-            $adminId,
-            $message,
-            $keyboard
-        );
-    }
-} else {
-    // اگر عکس نداشت، پیام متنی معمولی ارسال شود
-    $telegramService->sendMessage(
-        $adminId,
-        $message,
-        $keyboard
-    );
-}
+                    $keyboard = \App\Services\CampaignCard::controls($campaign);
+                    \App\Services\CampaignCard::send($telegramService, $adminId, $campaign, $keyboard);
 
                 }
             }

@@ -84,3 +84,11 @@ Thumbs.db
 /ads-users.zip
 /import-vpn-channels.php
 /mysql-v2/
+
+# Campaign checkout installers
+/ads-checkout/
+/ads-checkout.zip
+/ads-receipts/
+/ads-receipts.zip
+/ads-split/
+/ads-split.zip

@@ -78,3 +78,6 @@ Route::post('/telegram/mini-app/campaigns/update', [
 
 Route::post('/admin-desk/{action}', \App\Http\Controllers\AdminDeskController::class)
     ->middleware('throttle:100,1')->name('admin.desk.data');
+
+Route::post('/telegram/mini-app/checkout/{action}', \App\Http\Controllers\CheckoutController::class)
+    ->whereIn('action',['open','resume','cancel','prompt'])->middleware('throttle:30,1');

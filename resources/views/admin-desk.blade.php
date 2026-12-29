@@ -39,7 +39,7 @@ const paths={dashboard:'M3 3h7v7H3z M14 3h7v7h-7z M3 14h7v7H3z M14 14h7v7h-7z',c
 const icon=k=>`<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.85" stroke-linecap="round" stroke-linejoin="round"><path d="${paths[k]}"/></svg>`;
 $('brand').innerHTML=icon('brand');$('refresh').innerHTML=icon('refresh');
 const tabs={dashboard:'داشبورد',campaigns:'کمپین‌ها',reports:'گزارش‌ساز',people:'کاربران',money:'امور مالی'};
-const statusNames={draft:'پیش‌نویس',pending:'در انتظار',approved:'تأییدشده',active:'فعال',completed:'تکمیل‌شده',rejected:'ردشده'};
+const statusNames={awaiting_payment:'در انتظار رسید',awaiting_payment_approval:'بررسی پرداخت',draft:'پیش‌نویس',pending:'در انتظار',approved:'تأییدشده',active:'فعال',completed:'تکمیل‌شده',rejected:'ردشده'};
 const types={users:'کاربران',channel:'کانال',bot:'ربات',search:'جستجو'},tx={deposit:'واریز',campaign:'کسر بودجه',refund:'برگشتی',admin_credit:'افزایش دستی',admin_debit:'کاهش دستی',campaign_reserve:'رزرو قدیمی'};
 const h=x=>String(x??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const digits=x=>String(x).replace(/[۰-۹٠-٩]/g,c=>String(c.charCodeAt(0)%16));
